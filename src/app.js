@@ -343,7 +343,8 @@ function receiveQuestionLink(){
   if(fragment.length>48000)throw Error('Link muito grande');
   data=JSON.parse(fragment);
   if(data.v!==1||typeof data.statement!=='string'||data.statement.length>24000)throw Error('Link inválido');
-  const context=document.createElement('details');context.open=true;context.className='section-card';
+  document.getElementById('imported-question')?.remove();
+  const context=document.createElement('details');context.id='imported-question';context.open=true;context.className='section-card';
   const summary=document.createElement('summary');summary.textContent='Questão importada / Imported exercise';
   const body=document.createElement('p');body.textContent=data.statement;body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
   context.append(summary,body);$('workspace').insertBefore(context,$('calculator-view'));
@@ -369,4 +370,5 @@ function receiveQuestionLink(){
 const linkedMode=new URLSearchParams(location.search).get('mode');
 if(receiveQuestionLink()){}else if(restored&&baseModes[restored.mode]){Object.assign(state.selected,restored.selected);Object.assign(state.values,restored.values);setMode(restored.mode);}else setMode(baseModes[linkedMode]?linkedMode:'standard');
 updateDisplay();
+window.addEventListener('hashchange',receiveQuestionLink);
 if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
