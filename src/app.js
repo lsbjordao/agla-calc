@@ -345,7 +345,19 @@ document.addEventListener('input',event=>{if(event.isTrusted)edited=true;});
 document.addEventListener('click',event=>{if(event.isTrusted&&event.target.closest('#keypad, #scientific-tools, #calc-utility, #example-button, #clear-inputs, #result-reuse, #analysis-example, #analysis-add'))edited=true;});
 function applyDeepLink(link,initial=false){
  try{
-  if(link.mode==='conics'){
+  if(link.mode==='matrices'&&link.operation==='expression'){
+   // All three matrices are required in this URI contract. The existing
+   // typed algebra parser handles radicals, not JavaScript source.
+   for(const key of ['a','b','c']){
+    const rows=link.inputs[key].split(/[;\n]/);
+    if(rows.length>8||rows.some(row=>row.split(',').length>8))throw new Error('limit');
+    const value=evaluateAlgebra('A',{A:link.inputs[key]}).value;
+    if(!Array.isArray(value)||value.length>8||value.some(row=>!Array.isArray(row)||row.length>8))throw new Error('shape');
+   }
+   // Validate the expression with the same bounded parser used by the form.
+   // run=0 still leaves the result undisplayed and the form ready for editing.
+   evaluateAlgebra(link.inputs.expression,{A:link.inputs.a,B:link.inputs.b,C:link.inputs.c});
+  }else if(link.mode==='conics'){
    if(link.operation==='analyze')equationPolynomial(link.inputs.equation,['x','y'],2);
    if(link.operation==='metricRelations'&&!['ellipse','hyperbola','circle','parabola'].includes(link.inputs.metricType))throw new Error('type');
    if(link.operation==='tangentParameter'){
