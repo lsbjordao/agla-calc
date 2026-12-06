@@ -22,6 +22,7 @@ const aliases={
  'conics/metricRelations':'hiperbole elipse circunferencia parabola raio diametro foco diretriz parametro semieixo real imaginario maior menor semidistancia focal relacao notavel relacoes metricas excentricidade c2 a2 b2',
  'conics/analyze':'conica conicas elipse hiperbole parabola circunferencia centro vertice foco diretriz',
  'constraints/productDimensions':'tamanho ordem dimensao dimensoes multiplicacao produto linhas colunas',
+ 'constraints/matrixConditions':'traco trace tr relacoes elementos indices condicoes adicionais matriz oposta triangular simetrica equacoes incognitas',
  'spatial/lineUnknowns':'reta dois pontos vetor diretor incognitas ponto pertence coordenadas desconhecidas multiplo paralelo',
  'transform/identify':'identificar classificar rotacao reflexao simetria escala homotetia cisalhamento projecao angulo sentido horario anti-horario quadrado imagem',
  'constraints/expressionDeterminant':'determinante propriedades soma simetrica simetricas identidade simplificar transposta inversa',
@@ -34,6 +35,7 @@ const aliases={
  'spatial/distancePlane':'distancia origem plano perpendicular',
  'spatial/angle':'angulo retas graus menor agudo reto',
  'spatial/lineRelation':'retas paralelas coincidentes concorrentes reversas posicao relativa',
+ 'spatial/lineAnalysis':'analisar duas retas equacoes intersecao ponto comum ortogonais ortogonalidade perpendiculares perpendicularidade angulo produto escalar expressao coordenadas',
  'transform/apply':'transformacao linear imagem vetor T(x,y)',
  'transform/images':'matriz transformacao imagens base'
 };
@@ -111,6 +113,7 @@ const englishTerms={
  'conics/batch':'compare conic equations classify',
  'constraints/productDimensions':'size order dimensions product multiplication rows columns',
  'constraints/complete':'unknowns letters symmetric triangular properties',
+ 'constraints/matrixConditions':'trace matrix elements indices conditions equations unknowns triangular symmetric',
  'spatial/lineUnknowns':'line two points direction vector unknowns point on line unknown coordinates multiple parallel',
  'transform/identify':'identify classify rotation reflection symmetry scaling dilation shear projection angle clockwise counterclockwise square image',
  'constraints/expressionDeterminant':'determinant properties sum symmetric identity simplify transpose inverse',
@@ -124,6 +127,7 @@ const englishTerms={
  'spatial/intersect':'intersection line plane','spatial/distancePlane':'distance point plane origin perpendicular',
  'spatial/distanceLine':'distance point line','spatial/angle':'angle between lines degrees smallest',
  'spatial/lineRelation':'lines parallel coincident intersecting skew relative position',
+ 'spatial/lineAnalysis':'analyze two lines intersection orthogonal perpendicular angle dot product expression coordinates',
  'spatial/planeRelation':'planes relative position parallel','spatial/linePoints':'line two points',
  'spatial/circleLine':'line circle tangent secant'
 };

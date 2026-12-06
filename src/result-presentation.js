@@ -5,16 +5,18 @@ const number=value=>Number(value.toPrecision(10)).toString();
 const lineKeys=new Set(['diretriz','diretrizes','assintotas','retas']);
 const isLine=value=>value&&typeof value==='object'&&['a','b','c'].every(key=>typeof value[key]==='number');
 
-export function formatLineEquation(line){
+export function formatLineEquation(line,{normalize=true}={}){
  if(!isLine(line)||![line.a,line.b,line.c].every(Number.isFinite)||(line.a===0&&line.b===0))throw new GaalError('Coeficientes de reta inválidos.');
  let {a,b,c}=line;
  if(b===0&&Number.isFinite(-c/a))return `x = ${number(-c/a)}`;
  if(a===0&&Number.isFinite(-c/b))return `y = ${number(-c/b)}`;
- const original=[a,b,c],scale=Math.max(Math.abs(a),Math.abs(b)),normalized=original.map(value=>value/scale);
- if(normalized.every((value,i)=>Number.isFinite(value)&&(value!==0||original[i]===0)))[a,b,c]=normalized;
- if(a<0||a===0&&b<0){a=-a;b=-b;c=-c;}
+ if(normalize){
+  const original=[a,b,c],scale=Math.max(Math.abs(a),Math.abs(b)),normalized=original.map(value=>value/scale);
+  if(normalized.every((value,i)=>Number.isFinite(value)&&(value!==0||original[i]===0)))[a,b,c]=normalized;
+ }
+ if(normalize&&(a<0||a===0&&b<0)){a=-a;b=-b;c=-c;}
  const term=(coefficient,variable)=>`${Math.abs(coefficient)===1?'':number(Math.abs(coefficient))}${variable}`;
- let equation=a!==0?term(a,'x'):'';
+ let equation=a!==0?(a<0?'-':'')+term(a,'x'):'';
  if(b!==0)equation+=(equation?(b>0?' + ':' - '):b<0?'-':'')+term(b,'y');
  if(c!==0)equation+=`${c>0?' + ':' - '}${number(Math.abs(c))}`;
  return `${equation} = 0`;
@@ -22,6 +24,23 @@ export function formatLineEquation(line){
 
 export function presentLineResult(value,key){
  if(!lineKeys.has(key))return value;
- if(Array.isArray(value))return value.map(item=>isLine(item)?formatLineEquation(item):item);
- return isLine(value)?formatLineEquation(value):value;
+ const options={normalize:key!=='assintotas'};
+ if(Array.isArray(value))return value.map(item=>isLine(item)?formatLineEquation(item,options):item);
+ return isLine(value)?formatLineEquation(value,options):value;
+}
+
+export function formatGraphProperty(value,key){
+ if(key==='assintotas'&&Array.isArray(value)&&value.every(isLine)){
+  return value.map(line=>`${formatLineEquation(line,{normalize:false})}\n(a = ${number(line.a)}, b = ${number(line.b)}, c = ${number(line.c)})`).join('\n\n');
+ }
+ const presented=presentLineResult(value,key);
+ const format=value=>{
+  if(typeof value==='number')return number(value);
+  if(Array.isArray(value))return value.every(item=>typeof item==='number')
+   ?`(${value.map(format).join(', ')})`
+   :value.map(format).join('\n');
+  if(value&&typeof value==='object')return Object.entries(value).map(([name,item])=>`${name}: ${format(item)}`).join(', ');
+  return String(value);
+ };
+ return format(presented);
 }

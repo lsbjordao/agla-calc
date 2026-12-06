@@ -50,4 +50,20 @@ test('mensagens da análise gráfica têm tradução',async()=>{
  assert.equal(tr('Parâmetro k'),'Parameter k');
  assert.equal(tr('Símbolo inválido: $.'),'Invalid symbol: $.');
  assert.equal(tr('Sem interseção real'),'No real intersection');
+ assert.equal(tr('Covértices'),'Co-vertices');
+ assert.equal(tr('Retas'),'Lines');
+});
+
+test('novas operações traduzem resultados, etapas e erros representativos',async()=>{
+ const {solveMatrixConditions}=await import('../src/matrix-conditions.js');
+ const {analyzeLinePair}=await import('../src/spatial.js');
+ assert.equal(tr('Ângulo entre as retas (graus)'),'Angle between the lines (degrees)');
+ assert.equal(tr('Diretores ortogonais'),'Orthogonal direction vectors');
+ const matrix=solveMatrixConditions({a:'a',conditions:'a=2',expression:'A[1,1]'});
+ assert.match(tr(matrix.note),/^Properties and equations/);
+ assert.match(tr(matrix.extra.steps.find(step=>step.startsWith('Condição adicional'))),/^Additional condition/);
+ const lines=analyzeLinePair('(t,0)','(0,t)','x+y');
+ assert.match(tr(lines.extra.steps.find(step=>step.startsWith('No ponto'))),/^At point/);
+ assert.match(tr(lines.note),/^Angle between lines/);
+ assert.throws(()=>solveMatrixConditions({a:'1',expression:'A[2,1]'}),error=>tr(error.message)==='Indices outside the dimensions of A: 1×1.');
 });

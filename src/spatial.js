@@ -2,6 +2,7 @@
 import {evaluateAlgebra} from './algebra.js';
 import {GaalError, fmt} from './math.js';
 import {parseLineEquation} from './line-equation.js';
+import {parsePolynomial} from './polynomial.js';
 
 const fail=message=>{throw new GaalError(message);};
 function scalar(expression){
@@ -112,7 +113,7 @@ export function angleLines(rawDirection1,rawDirection2){
  return {...result,vectorAngleDegrees,extra:{...result.extra,vectorAngleDegrees}};
 }
 
-export function relateLines(rawPoint1,rawDir1,rawPoint2,rawDir2){
+function lineRelation(rawPoint1,rawDir1,rawPoint2,rawDir2){
  const p=vector(rawPoint1),u=direction(rawDir1,p.length),q=vector(rawPoint2,p.length),v=direction(rawDir2,p.length),delta=vsub(q,p);
  const scene=p.length===3?{lines3d:[...lineScene(p,u,'r').lines3d,...lineScene(q,v,'s').lines3d]}:{lines:[...lineScene(p,u,'r').lines,...lineScene(q,v,'s').lines]};
  const steps=[`r: X = ${tuple(p)} + t·${tuple(u)}.`,`s: X = ${tuple(q)} + s·${tuple(v)}.`];
@@ -133,7 +134,45 @@ export function relateLines(rawPoint1,rawDir1,rawPoint2,rawDir2){
   if(classification==='intersecting'){intersection=left;scene.points=[point(left,'Interseção')];steps.push(`Interseção = ${tuple(left)}.`);}
  }
  const note=`As retas são ${labels[classification]}.`;
- return {...response({classification,...(intersection?{point:values(intersection)}:{})},note,[...steps,note],scene,p.length===3?'3d':'2d'),classification,...(intersection?{exactPoint:exactVector(intersection).exactText}:{})};
+ return {result:{...response({classification,...(intersection?{point:values(intersection)}:{})},note,[...steps,note],scene,p.length===3?'3d':'2d'),classification,...(intersection?{exactPoint:exactVector(intersection).exactText}:{})},intersection};
+}
+
+export function relateLines(...args){return lineRelation(...args).result;}
+
+/** Análise autônoma das duas equações, com expressão opcional no ponto comum. */
+export function analyzeLinePair(rawR,rawS,rawExpression=''){
+ const parse=source=>parseLineEquation(String(source??'').replace(/λ|(?<![A-Za-z_])lambda(?![A-Za-z_0-9])/g,'t'));
+ const R=parse(rawR),S=parse(rawS),dimension=R.point.length;
+ if(S.point.length!==dimension)fail('As duas retas devem ter a mesma dimensão: ambas 2D ou ambas 3D.');
+ const serialize=values=>values.map(x=>x.toExpression()).join(',');
+ const p=serialize(R.point),u=serialize(R.direction),q=serialize(S.point),v=serialize(S.direction);
+ const expression=String(rawExpression??'').trim(),names=['x','y','z'].slice(0,dimension);
+ const polynomial=expression?parsePolynomial(expression,names,4):null;
+ const {result:relation,intersection}=lineRelation(p,u,q,v),angle=angleLines(u,v);
+ const product=dot(vector(u),vector(v)),orthogonal=isZero(product),perpendicular=orthogonal&&relation.classification==='intersecting';
+ const result={classification:relation.classification,anguloEntreRetas:angle.value,produtoEscalar:show(product),diretoresOrtogonais:orthogonal?'Sim':'Não',retasPerpendiculares:perpendicular?'Sim':'Não'};
+ const steps=[...R.steps.map(step=>`r: ${step}`),...S.steps.map(step=>`s: ${step}`),...relation.extra.steps,...angle.extra.steps,
+  `u·v = ${show(product)}. ${orthogonal?'Os vetores diretores são ortogonais.':'Os vetores diretores não são ortogonais.'}`,
+  perpendicular?'As retas têm ponto comum e diretores ortogonais: são perpendiculares.':orthogonal?'Embora os diretores sejam ortogonais, as retas não têm ponto comum; não são perpendiculares.':'As retas não são perpendiculares.'];
+ let expressionResult;
+ if(relation.classification==='intersecting'){
+  result.point=tuple(intersection)+(intersection.some(x=>x.exactText===null)?' (aproximado)':'');
+  if(polynomial){
+   let evaluated=zero();
+   for(const [key,coefficient] of polynomial){
+    let term=scalar(coefficient.toExpression());
+    key.split(',').forEach((power,i)=>{for(let k=0;k<Number(power);k++)term=mul(term,intersection[i]);});
+    evaluated=add(evaluated,term);
+   }
+   result.valorDaExpressao=show(evaluated)+(evaluated.exactText===null?' (aproximado)':'');
+   expressionResult={value:evaluated.value,exactText:evaluated.exactText,exactInput:evaluated.exactInput};
+   steps.push(`No ponto P = ${tuple(intersection)}, substituímos ${names.map((name,i)=>`${name} = ${show(intersection[i])}`).join(', ')} em ${expression}.`,`Valor da expressão: ${show(evaluated)}${evaluated.exactText!==null?' (exato)':' (aproximado)'}.`);
+  }
+ }else if(polynomial){
+  result.valorDaExpressao='Não avaliada: as retas não têm interseção única.';
+  steps.push(result.valorDaExpressao);
+ }
+ return {...relation,value:result,metadata:'Cálculo local · frações preservadas quando suportadas · ângulos aproximados',note:'Ângulo entre retas em graus, calculado numericamente. A perpendicularidade exige diretores ortogonais e um ponto comum.',...(expressionResult?{expressionResult}:{}),extra:{steps,vectorAngleDegrees:angle.vectorAngleDegrees}};
 }
 
 export function relatePlanes(rawPlane1,rawPlane2){

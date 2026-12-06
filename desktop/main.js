@@ -1,7 +1,7 @@
 // Electron shell for the Microsoft Store build of AGLA Calculator.
 // The web app is copied into ./web by scripts/copy-web.mjs and served from the
 // app:// scheme, because Chromium refuses ES module scripts over file://.
-const {app, BrowserWindow, Menu, nativeTheme, protocol, net, shell} = require('electron');
+const {app, BrowserWindow, Menu, nativeTheme, protocol, net, shell, ipcMain} = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
@@ -14,7 +14,39 @@ protocol.registerSchemesAsPrivileged([
   {scheme: 'app', privileges: {standard: true, secure: true, supportFetchAPI: true}},
 ]);
 
-if (!app.requestSingleInstanceLock()) app.quit();
+const hasLock = app.requestSingleInstanceLock();
+if (!hasLock) app.quit();
+let windowRef = null;
+let rendererReady = false;
+const pendingLinks = [];
+function enqueueArguments(args) {
+  for (const arg of args) {
+    if (typeof arg !== 'string' || !/^agla:/i.test(arg)) continue;
+    let valid = Buffer.byteLength(arg, 'utf8') <= 4096 && !/[\u0000-\u0020\u007f]/.test(arg);
+    if (valid) {
+      try {
+        const url = new URL(arg);
+        valid = url.protocol === 'agla:' && Boolean(url.hostname) && !url.username && !url.password && !url.port && !url.hash;
+      } catch {
+        valid = false;
+      }
+    }
+    pendingLinks.push(valid ? arg : 'invalid');
+  }
+  deliverLinks();
+}
+function deliverLinks() {
+  if (!rendererReady || !windowRef || windowRef.isDestroyed()) return;
+  while (pendingLinks.length) windowRef.webContents.send('agla:open', pendingLinks.shift());
+}
+ipcMain.on('agla:ready', event => {
+  if (!windowRef || event.sender !== windowRef.webContents || event.senderFrame !== event.sender.mainFrame) return;
+  let url;
+  try { url = new URL(event.senderFrame.url); } catch { return; }
+  if (url.protocol !== 'app:' || url.host !== 'agla' || url.pathname !== '/index.html') return;
+  rendererReady = true;
+  deliverLinks();
+});
 
 function serveWebFile(request) {
   const {pathname} = new URL(request.url);
@@ -63,9 +95,11 @@ function createWindow() {
     icon: path.join(WEB_ROOT, 'assets', 'icon-512.png'),
     autoHideMenuBar: true,
     show: false,
-    webPreferences: {contextIsolation: true, sandbox: true, spellcheck: false},
+    webPreferences: {contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, preload: path.join(__dirname, 'preload.js')},
   });
   win.once('ready-to-show', () => win.show());
+  win.webContents.on('did-start-loading', () => { rendererReady = false; });
+  win.on('closed', () => { windowRef = null; rendererReady = false; });
   setupZoom(win.webContents);
 
   // Anything outside the bundled app opens in the user's browser.
@@ -74,7 +108,8 @@ function createWindow() {
     return {action: 'deny'};
   });
   win.webContents.on('will-navigate', (event, url) => {
-    if (url.startsWith(ORIGIN)) return;
+    const target = new URL(url);
+    if (target.protocol === 'app:' && target.host === 'agla') return;
     event.preventDefault();
     if (/^https?:/.test(url)) shell.openExternal(url);
   });
@@ -83,7 +118,8 @@ function createWindow() {
   return win;
 }
 
-app.on('second-instance', () => {
+app.on('second-instance', (_event, args) => {
+  enqueueArguments(args);
   const [win] = BrowserWindow.getAllWindows();
   if (win) {
     if (win.isMinimized()) win.restore();
@@ -91,10 +127,11 @@ app.on('second-instance', () => {
   }
 });
 
-app.whenReady().then(() => {
+if (hasLock) enqueueArguments(process.argv);
+if (hasLock) app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   protocol.handle('app', serveWebFile);
-  createWindow();
+  windowRef = createWindow();
 });
 
 app.on('window-all-closed', () => app.quit());

@@ -24,6 +24,10 @@ The interface is available in English and Brazilian Portuguese, with light and d
 
 Several modes include an **Example** button with sample inputs to help you get started.
 
+**Trace and element relationships** under Matrices with conditions solves linear constraints on matrix entries, including `trace(A)` and one-based references like `A[1,2]`. B may be a matrix or a constant multiple of A or its transpose. It reports inconsistent or insufficient conditions instead of choosing arbitrary values.
+
+**Analyze two lines** under Lines and planes accepts symmetric or parametric equations in 2D or 3D. It reports the relative position, intersection, angle and orthogonality, and optionally evaluates a polynomial at a unique intersection. Skew lines with orthogonal direction vectors are not called perpendicular.
+
 ### Screenshots
 
 #### Conic sections
@@ -97,6 +101,8 @@ npm start
 
 Open `http://localhost:8000`. To run the automated tests, use `npm test`.
 
+The experimental deep-link implementation, supported operations and known platform limitations are described in [the protocol documentation](docs/agla-uri-protocol.md).
+
 ### License
 
 Released under the [MIT License](LICENSE).
@@ -128,6 +134,10 @@ A interface está disponível em **português e inglês**, com temas claro e esc
 - **Calculadora padrão e científica:** realizar operações usuais sem sair da aplicação.
 
 As operações disponíveis variam conforme o modo selecionado. Há botões de **Exemplo** em diversos modos para começar com valores preenchidos.
+
+Em **Matrizes com condições → Traço e relações entre elementos**, informe condições lineares como `trace(A)=9` e `A[1,1]=2*A[2,2]`. Os índices começam em 1; B pode ser uma matriz ou um múltiplo constante de A ou de sua transposta. Condições inconsistentes ou insuficientes são informadas.
+
+Em **Retas e planos → Analisar duas retas**, informe equações simétricas ou paramétricas em 2D ou 3D. A operação mostra posição relativa, interseção, ângulo e ortogonalidade, e pode avaliar um polinômio no ponto de interseção único. Retas reversas com diretores ortogonais não são chamadas de perpendiculares.
 
 ### Conheça a interface
 
@@ -201,6 +211,8 @@ npm start
 ```
 
 Depois, acesse `http://localhost:8000`. Para executar os testes automatizados, use `npm test` (é necessário ter Node.js instalado).
+
+A implementação experimental de deep links, as operações disponíveis e as limitações de plataforma estão na [documentação do protocolo](docs/agla-uri-protocol.md).
 
 Os arquivos da aplicação, testes e configurações de empacotamento estão disponíveis neste repositório.
 

@@ -61,6 +61,19 @@ test('dimensões do produto dependem apenas dos quatro tamanhos informados',()=>
  assert.equal(operation.run(raw).value['A × B'],'O produto não existe');
 });
 
+test('novas operações funcionam com campos próprios e com os exemplos',async()=>{
+ const {OPERATION_EXAMPLES}=await import('../src/examples.js');
+ for(const [mode,id,want] of [['constraints','matrixConditions','-9'],['spatial','lineAnalysis','2']]){
+  const config=STUDY_MODES[mode],op=config.operations.find(item=>item.id===id);
+  assert.ok(op);
+  const raw=Object.fromEntries(Object.entries(config.fields).map(([key,field])=>[key,op.keys.includes(key)?field.defaultValue:'inválido']));
+  let result=op.run(raw);
+  assert.equal(id==='matrixConditions'?result.exactText:result.value.valorDaExpressao,want);
+  result=op.run({...raw,...OPERATION_EXAMPLES[mode][id]});
+  assert.equal(id==='matrixConditions'?result.exactText:result.value.valorDaExpressao,id==='matrixConditions'?'-12':'2');
+ }
+});
+
 /** Entradas fixas usadas só nos testes (antigos exercícios), identificadas pelo número original. */
 const FIXTURES={
  4:{"mode":"conics","operation":"analyze","inputs":{"equation":"(x-4)^2+(y+2)^2=49"}},
