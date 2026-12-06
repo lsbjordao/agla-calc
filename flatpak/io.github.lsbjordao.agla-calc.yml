@@ -1,6 +1,5 @@
-# Flatpak build of AGLA Calculator, from this checkout.
-# The copy sent to Flathub (github.com/flathub/io.github.lsbjordao.agla-calc) is the same
-# file with the "dir" source replaced by this repository's git tag and commit.
+# Flatpak build of AGLA Calculator from this checkout. Used for local builds and by
+# .github/workflows/flatpak-bundle.yml, which attaches .flatpak bundles to each release.
 id: io.github.lsbjordao.agla-calc
 runtime: org.freedesktop.Platform
 runtime-version: '26.08'
@@ -38,6 +37,7 @@ modules:
           - .git
           - .flatpak-builder
           - build-dir
+          - flatpak_app
           - repo
           - desktop/node_modules
           - desktop/dist

@@ -67,7 +67,7 @@ A pasta `desktop/` embala o mesmo app web no Electron e gera pacotes `.appx` (x6
 - O `main.js` remove o menu padrão do Electron e, com ele, os atalhos de zoom. Por isso o zoom é refeito em `desktop/zoom.js`: **Ctrl +**, **Ctrl −**, **Ctrl 0** e **Ctrl + roda do mouse**, de 50 % a 300 %. O nível fica salvo em `zoom.json`, na pasta de dados do app. Todo arquivo exigido pelo `main.js` precisa estar em `files` no `electron-builder.config.cjs`; `tests/desktop-zoom.test.mjs` confere.
 - Para testar localmente: `cd desktop && npm install && npm start`.
 
-## Publicação no Flathub (Linux)
+## Linux (Flatpak)
 
 O Flatpak usa o mesmo `desktop/main.js` e os mesmos arquivos web do pacote da Store; só muda a embalagem. Os arquivos ficam em `flatpak/`:
 
@@ -84,13 +84,21 @@ flatpak run org.flatpak.Builder --user --install --force-clean --state-dir=$HOME
 flatpak run io.github.lsbjordao.agla-calc
 ```
 
-O manifesto daqui monta a partir da pasta local. O do Flathub (repositório `flathub/io.github.lsbjordao.agla-calc`) é o mesmo arquivo com a fonte trocada pela tag e pelo commit deste repositório. **A cada nova versão:**
+O manifesto monta a partir da pasta local. **A cada nova versão:**
 
 1. Acrescente um `<release>` no topo de `<releases>` no `metainfo.xml` (`tests/version.test.mjs` confere).
 2. Faça commit, crie a tag `vX.Y.Z` e envie (`git push origin vX.Y.Z`).
-3. No repositório do Flathub, troque `tag` e `commit` no manifesto e abra um pull request; o build de teste roda sozinho.
+3. O workflow abaixo anexa os pacotes `.flatpak` à release da tag.
 
 Ao trocar a versão do Electron em `desktop/package.json`, troque também as duas URLs e os `sha256` no manifesto (estão em `SHASUMS256.txt`, na página da versão do Electron).
+
+### Pacote `.flatpak` nas Releases
+
+O workflow **Build Flatpak bundle (Linux)** (`.github/workflows/flatpak-bundle.yml`) roda a cada tag `vX.Y.Z`. Ele monta `agla-calculator-x86_64.flatpak` e `agla-calculator-aarch64.flatpak` (no runner ARM gratuito do GitHub) e os anexa à release da tag, criando a release se ela ainda não existir. Quem usa Linux instala com `flatpak install --user agla-calculator-x86_64.flatpak`; o runtime vem do Flathub. Pela aba Actions dá para rodar à mão e, com `release_tag`, anexar os pacotes a uma release já existente.
+
+### Flathub
+
+O Flathub não aceita manifesto escrito ou assistido por IA nem pull request de envio aberto por IA, e exige declarar o código gerado por IA no app ([política](https://docs.flathub.org/docs/for-app-authors/requirements#generative-ai-policy)). O envio, se for feito, é manual: manifesto próprio, pull request contra o branch `new-pr` de `flathub/flathub` e respostas aos revisores.
 
 ## Licença
 

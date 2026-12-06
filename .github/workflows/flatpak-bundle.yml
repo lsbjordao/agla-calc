@@ -1,0 +1,75 @@
+name: Build Flatpak bundle (Linux)
+
+# Runs on every tag vX.Y.Z and attaches agla-calculator-<arch>.flatpak to that tag's release.
+# By hand: Actions → "Build Flatpak bundle (Linux)" → Run workflow. Without a tag it only
+# keeps the bundles as workflow artifacts.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Attach the bundles to the release of this tag (e.g. v1.0.3). Leave empty to keep them only as artifacts.'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    strategy:
+      matrix:
+        variant:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.variant.runner }}
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: flatpak/io.github.lsbjordao.agla-calc.yml
+          bundle: agla-calculator-${{ matrix.variant.arch }}.flatpak
+          artifact-name: agla-calculator-${{ matrix.variant.arch }}
+          arch: ${{ matrix.variant.arch }}
+          cache-key: flatpak-builder-${{ matrix.variant.arch }}-${{ github.sha }}
+
+  release:
+    needs: bundle
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: agla-calculator-*
+          merge-multiple: true
+          path: bundles
+      - name: Attach the bundles to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          ls -la bundles
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag \
+              --title "AGLA Calculator ${TAG#v}" \
+              --notes "$(cat <<'NOTES'
+          **Linux (Flatpak):** baixe o arquivo da sua arquitetura (`x86_64` na maioria dos computadores, `aarch64` em ARM) e instale com:
+
+          ```bash
+          flatpak install --user agla-calculator-x86_64.flatpak
+          ```
+
+          O runtime vem do Flathub e é baixado na instalação. Para abrir: menu de aplicativos → Calculadora GAAL, ou `flatpak run io.github.lsbjordao.agla-calc`.
+
+          **Web:** https://lsbjordao.github.io/agla-calc/
+          NOTES
+          )"
+          fi
+          gh release upload "$TAG" bundles/*.flatpak -R "$GITHUB_REPOSITORY" --clobber
