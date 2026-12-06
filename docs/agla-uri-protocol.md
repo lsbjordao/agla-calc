@@ -17,6 +17,7 @@ Não há backend nem retorno de resultados ao documento.
 |---|---|---|
 | matrices | inv, det | a |
 | matrices | matmul | a, b |
+| matrices | expression | a, b, c, expression |
 | matrices | classify, transpose | a |
 | vectors | dot, angle | a, b |
 | vectors | norm | a |
