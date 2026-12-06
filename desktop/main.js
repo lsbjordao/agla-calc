@@ -14,7 +14,39 @@ protocol.registerSchemesAsPrivileged([
   {scheme: 'app', privileges: {standard: true, secure: true, supportFetchAPI: true}},
 ]);
 
+function questionURL(argv) {
+  for (const arg of argv) {
+    if (typeof arg !== 'string' || !arg.startsWith('agla://') || arg.length > 180000) continue;
+    try {
+      const u = new URL(arg);
+      if (u.protocol !== 'agla:' || u.hostname !== 'solve' || (u.pathname !== '' && u.pathname !== '/') || u.username || u.password || u.port || u.hash) continue;
+      const payload = u.searchParams.get('payload');
+      if (!payload || payload.length > 48000) continue;
+      const value = JSON.parse(payload);
+      if (value.v !== 1 || typeof value.statement !== 'string' || value.statement.length > 24000) continue;
+      return ORIGIN + '/index.html#agla=' + encodeURIComponent(payload);
+    } catch {}
+  }
+  return null;
+}
+let pendingQuestion = questionURL(process.argv);
+let mainWindow = null;
+function deliverQuestion(url) {
+  if (!url) return;
+  if (!mainWindow || mainWindow.isDestroyed() || !app.isReady()) { pendingQuestion = url; return; }
+  mainWindow.loadURL(url).catch(() => {});
+}
+app.on('open-url', (event, url) => {
+  event.preventDefault();
+  deliverQuestion(questionURL([url]));
+});
 if (!app.requestSingleInstanceLock()) app.quit();
+// Development registration includes the app path; packaged builds use their executable.
+if (process.defaultApp) {
+  if (process.argv[1]) app.setAsDefaultProtocolClient('agla', process.execPath, [path.resolve(process.argv[1])]);
+} else {
+  app.setAsDefaultProtocolClient('agla');
+}
 
 function serveWebFile(request) {
   const {pathname} = new URL(request.url);
@@ -79,11 +111,16 @@ function createWindow() {
     if (/^https?:/.test(url)) shell.openExternal(url);
   });
 
-  win.loadURL(`${ORIGIN}/index.html`);
+  mainWindow = win;
+  const initial = pendingQuestion || `${ORIGIN}/index.html`;
+  pendingQuestion = null;
+  win.loadURL(initial).catch(() => {});
+  win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
   return win;
 }
 
-app.on('second-instance', () => {
+app.on('second-instance', (_event, argv) => {
+  deliverQuestion(questionURL(argv));
   const [win] = BrowserWindow.getAllWindows();
   if (win) {
     if (win.isMinimized()) win.restore();
