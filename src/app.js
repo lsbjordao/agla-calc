@@ -334,7 +334,39 @@ $('lang-switch').addEventListener('click',event=>{
 });
 let restored=null;
 try{restored=JSON.parse(sessionStorage.getItem('gaal-restore-v1')||'null');sessionStorage.removeItem('gaal-restore-v1');}catch{}
+// Versioned question-bank handoff. The fragment stays client-side.
+function receiveQuestionLink(){
+ let data;
+ try{
+  const fragment=new URLSearchParams(location.hash.slice(1)).get('agla');
+  if(!fragment)return false;
+  if(fragment.length>48000)throw Error('Link muito grande');
+  data=JSON.parse(fragment);
+  if(data.v!==1||typeof data.statement!=='string'||data.statement.length>24000)throw Error('Link inválido');
+  const context=document.createElement('details');context.open=true;context.className='section-card';
+  const summary=document.createElement('summary');summary.textContent='Questão importada / Imported exercise';
+  const body=document.createElement('p');body.textContent=data.statement;body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
+  context.append(summary,body);$('workspace').insertBefore(context,$('calculator-view'));
+  const {mode,operation,inputs}=data;
+  if(!mode||!operation){setMode('standard');toast('Enunciado importado; selecione a operação e os dados.');return true;}
+  if(!Object.hasOwn(ops,mode)||!ops[mode].some(o=>o.id===operation)||!inputs||typeof inputs!=='object'||Array.isArray(inputs))throw Error('Operação inválida');
+  const clean={};
+  for(const [key,value] of Object.entries(inputs)){
+   if(!Object.hasOwn(fields[mode],key)||typeof value!=='string'||value.length>4000)throw Error('Campo inválido');
+   if(fields[mode][key].options&&!Object.hasOwn(fields[mode][key].options,value))throw Error('Opção inválida');
+   clean[key]=value;
+  }
+  const required=studyInputKeys(mode,operation,clean)??formInputKeys(mode,operation)??Object.keys(fields[mode]);
+  if(required.some(key=>!Object.hasOwn(clean,key)))throw Error('Dados incompletos: '+required.filter(key=>!Object.hasOwn(clean,key)).join(', '));
+  state.selected[mode]=operation;
+  state.values[mode]=Object.fromEntries(Object.keys(fields[mode]).map(key=>[key,clean[key]??'']));
+  setMode(mode);
+  // Calculate using the existing operation, not arbitrary text or code.
+  if(data.solve===true)calculate(false);
+  return true;
+ }catch(err){toast(err.message);return false;}
+}
 const linkedMode=new URLSearchParams(location.search).get('mode');
-if(restored&&baseModes[restored.mode]){Object.assign(state.selected,restored.selected);Object.assign(state.values,restored.values);setMode(restored.mode);}else setMode(baseModes[linkedMode]?linkedMode:'standard');
+if(receiveQuestionLink()){}else if(restored&&baseModes[restored.mode]){Object.assign(state.selected,restored.selected);Object.assign(state.values,restored.values);setMode(restored.mode);}else setMode(baseModes[linkedMode]?linkedMode:'standard');
 updateDisplay();
 if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
