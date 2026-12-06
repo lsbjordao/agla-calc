@@ -38,3 +38,19 @@ test('operações sem campos e vetor v preservam o contrato',()=>{
  assert.throws(()=>parseDesktopLink('agla://parameters/coplanar?v=1&u=1%2C0&v=k%2C0&w=0%2C1&symbol=k'));
  assert.throws(()=>parseDesktopLink('agla://conics/ellipseEquilateral?v=1&unexpected=1'));
 });
+
+test('matrix expression passes all three matrices and evaluates exactly',async()=>{
+ const {evaluateAlgebra}=await import('../src/algebra.js');
+ const {parseFormInputs}=await import('../src/inputs.js');
+ const link={version:1,mode:'matrices',operation:'expression',inputs:{a:'5,2;2,-1',b:'14,-2;3,-1',c:'sqrt(6),sqrt(33);sqrt(2),-1',expression:'det(A)*det(B)/det(C)'},autoRun:true};
+ for(const parsed of [parseDesktopLink(serializeDeepLink(link)),parseWebFragment(new URL(serializeDeepLink(link,'https://example.org/')).hash)]){
+  assert.deepEqual({...parsed,inputs:{...parsed.inputs}},link);
+  const input=parseFormInputs(parsed.mode,parsed.inputs,parsed.operation);
+  const result=evaluateAlgebra(input.expression,input.named);
+  assert.ok(result.exactText);
+  assert.ok(Math.abs(result.value-6*(Math.sqrt(6)-Math.sqrt(66))/5)<1e-10);
+ }
+ const {c,...missing}=link.inputs;
+ assert.throws(()=>serializeDeepLink({...link,inputs:missing}));
+ assert.throws(()=>serializeDeepLink({...link,inputs:{...link.inputs,statement:'not allowed'}}));
+});
