@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 Lucas Jordão -->
+<component type="desktop-application">
+  <id>io.github.lsbjordao.agla-calc</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>AGLA Calculator</name>
+  <name xml:lang="pt-BR">Calculadora GAAL</name>
+  <summary>Linear algebra, step by step</summary>
+  <summary xml:lang="pt-BR">Álgebra linear passo a passo</summary>
+
+  <developer id="io.github.lsbjordao">
+    <name>Lucas Jordão</name>
+  </developer>
+
+  <description>
+    <p>A calculator for analytic geometry and linear algebra courses. It shows the steps of each calculation and gives exact answers with fractions and roots.</p>
+    <p xml:lang="pt-BR">Uma calculadora para disciplinas de geometria analítica e álgebra linear. Ela mostra os passos de cada cálculo e dá respostas exatas, com frações e raízes.</p>
+    <ul>
+      <li>Vectors: dot, cross and triple products, projections, angles and linear dependence</li>
+      <li xml:lang="pt-BR">Vetores: produtos escalar, vetorial e misto, projeções, ângulos e dependência linear</li>
+      <li>Matrices: determinant, inverse, rank, Gauss–Jordan, LU, QR and SVD</li>
+      <li xml:lang="pt-BR">Matrizes: determinante, inversa, posto, Gauss–Jordan, LU, QR e SVD</li>
+      <li>Linear systems: classification, Cramer's rule and discussion by a parameter</li>
+      <li xml:lang="pt-BR">Sistemas lineares: classificação, regra de Cramer e discussão por parâmetro</li>
+      <li>Lines and planes in space: relative position, intersections and distances</li>
+      <li xml:lang="pt-BR">Retas e planos no espaço: posição relativa, interseções e distâncias</li>
+      <li>Conics: identification, completing the square, foci, vertices and asymptotes</li>
+      <li xml:lang="pt-BR">Cônicas: identificação, completamento de quadrados, focos, vértices e assíntotas</li>
+      <li>2D and 3D graphs, and interactive graphs with parameters</li>
+      <li xml:lang="pt-BR">Gráficos 2D e 3D, e gráficos interativos com parâmetros</li>
+    </ul>
+    <p>Works offline, in English and Portuguese.</p>
+    <p xml:lang="pt-BR">Funciona sem internet, em português e inglês.</p>
+  </description>
+
+  <launchable type="desktop-id">io.github.lsbjordao.agla-calc.desktop</launchable>
+
+  <url type="homepage">https://lsbjordao.github.io/agla-calc/</url>
+  <url type="bugtracker">https://github.com/lsbjordao/agla-calc/issues</url>
+  <url type="vcs-browser">https://github.com/lsbjordao/agla-calc</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/lsbjordao/agla-calc/v1.0.3/assets/screenshots/wide-conics.png</image>
+      <caption>An ellipse with its center, vertices and foci</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/lsbjordao/agla-calc/v1.0.3/assets/screenshots/wide-inverse-matrix.png</image>
+      <caption>Inverse matrix with exact fractions and steps</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/lsbjordao/agla-calc/v1.0.3/assets/screenshots/wide-plane-3d.png</image>
+      <caption>Plane through three points in a 3D graph</caption>
+    </screenshot>
+  </screenshots>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#9ee6f6</color>
+    <color type="primary" scheme_preference="dark">#12457b</color>
+  </branding>
+
+  <content_rating type="oars-1.1"/>
+
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+
+  <releases>
+    <release version="1.0.3" date="2026-12-05">
+      <description>
+        <p>First release on Flathub.</p>
+      </description>
+    </release>
+  </releases>
+</component>

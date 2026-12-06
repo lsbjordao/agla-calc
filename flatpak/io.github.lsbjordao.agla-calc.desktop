@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=AGLA Calculator
+Name[pt_BR]=Calculadora GAAL
+GenericName=Linear Algebra Calculator
+GenericName[pt_BR]=Calculadora de Álgebra Linear
+Comment=Analytic geometry and linear algebra, step by step
+Comment[pt_BR]=Geometria analítica e álgebra linear, passo a passo
+Exec=agla-calculator
+Icon=io.github.lsbjordao.agla-calc
+Terminal=false
+StartupNotify=true
+Categories=Education;Math;
+Keywords=matrix;vector;determinant;linear system;conic;plane;geometry;
+Keywords[pt_BR]=matriz;vetor;determinante;sistema linear;cônica;plano;geometria;

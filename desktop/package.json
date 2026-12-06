@@ -4,9 +4,10 @@
   "version": "1.0.3",
   "description": "Analytic Geometry and Linear Algebra calculator",
   "author": "Lucas Jordão",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "main": "main.js",
+  "desktopName": "io.github.lsbjordao.agla-calc.desktop",
   "scripts": {
     "copy-web": "node scripts/copy-web.mjs",
     "start": "npm run copy-web && electron .",

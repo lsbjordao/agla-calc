@@ -5,7 +5,7 @@ Cópia enxuta de `calculadora-gaal`, sem o seletor de exercícios e com interfac
 
 ## Acesso online
 
-A calculadora está disponível em <https://lsbjordao.github.io/MS-Gaal-Calc/>.
+A calculadora está disponível em <https://lsbjordao.github.io/agla-calc/>.
 Cada atualização enviada à branch `main` é publicada automaticamente pelo GitHub Pages.
 
 ## Idioma
@@ -66,3 +66,32 @@ A pasta `desktop/` embala o mesmo app web no Electron e gera pacotes `.appx` (x6
 - Os arquivos do app são copiados da raiz por `desktop/scripts/copy-web.mjs` e servidos pelo esquema `app://`. Os ícones dos blocos ficam em `desktop/build/appx/` e foram gerados pela API de imagens do PWA Builder a partir de `assets/icon-512.png`.
 - O `main.js` remove o menu padrão do Electron e, com ele, os atalhos de zoom. Por isso o zoom é refeito em `desktop/zoom.js`: **Ctrl +**, **Ctrl −**, **Ctrl 0** e **Ctrl + roda do mouse**, de 50 % a 300 %. O nível fica salvo em `zoom.json`, na pasta de dados do app. Todo arquivo exigido pelo `main.js` precisa estar em `files` no `electron-builder.config.cjs`; `tests/desktop-zoom.test.mjs` confere.
 - Para testar localmente: `cd desktop && npm install && npm start`.
+
+## Publicação no Flathub (Linux)
+
+O Flatpak usa o mesmo `desktop/main.js` e os mesmos arquivos web do pacote da Store; só muda a embalagem. Os arquivos ficam em `flatpak/`:
+
+- `io.github.lsbjordao.agla-calc.yml`: manifesto. Baixa o Electron pronto para Linux (x86_64 e aarch64), na mesma versão de `desktop/package.json`, e põe o app em `resources/app`. Usa a base `org.electronjs.Electron2.BaseApp` e não precisa de `npm` nem de rede.
+- `io.github.lsbjordao.agla-calc.desktop` e `io.github.lsbjordao.agla-calc.metainfo.xml`: atalho e metadados da loja (descrição em PT e EN, capturas, versões).
+
+O ID `io.github.lsbjordao.agla-calc` segue a regra do Flathub para `io.github`: corresponde ao repositório `github.com/lsbjordao/agla-calc` (com `agla_calc` o verificador do Flathub procura um repositório que não existe). Ele aparece também em `desktopName`, no `desktop/package.json`, para o Linux associar a janela ao ícone. O pacote da Store tem a identidade própria do Partner Center. O repositório se chamava `MS-Gaal-Calc` e foi renomeado para o ID não carregar o "MS".
+
+Para montar e testar localmente (o builder roda no próprio sandbox e não enxerga o `/tmp` do sistema, por isso as pastas ficam em `~/.cache`):
+
+```bash
+flatpak install --user flathub org.flatpak.Builder org.freedesktop.Sdk//26.08 org.electronjs.Electron2.BaseApp//26.08
+flatpak run org.flatpak.Builder --user --install --force-clean --state-dir=$HOME/.cache/agla-flatpak/state $HOME/.cache/agla-flatpak/build flatpak/io.github.lsbjordao.agla-calc.yml
+flatpak run io.github.lsbjordao.agla-calc
+```
+
+O manifesto daqui monta a partir da pasta local. O do Flathub (repositório `flathub/io.github.lsbjordao.agla-calc`) é o mesmo arquivo com a fonte trocada pela tag e pelo commit deste repositório. **A cada nova versão:**
+
+1. Acrescente um `<release>` no topo de `<releases>` no `metainfo.xml` (`tests/version.test.mjs` confere).
+2. Faça commit, crie a tag `vX.Y.Z` e envie (`git push origin vX.Y.Z`).
+3. No repositório do Flathub, troque `tag` e `commit` no manifesto e abra um pull request; o build de teste roda sozinho.
+
+Ao trocar a versão do Electron em `desktop/package.json`, troque também as duas URLs e os `sha256` no manifesto (estão em `SHASUMS256.txt`, na página da versão do Electron).
+
+## Licença
+
+MIT. Veja `LICENSE`.
