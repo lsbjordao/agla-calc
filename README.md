@@ -1,50 +1,50 @@
-# AGLA Calculator · Calculadora GAAL
+# AGLA Calculator
 
-**Geometria Analítica e Álgebra Linear, da conta ao gráfico.**
+**English** | [Português (Brasil)](README.pt-BR.md)
 
-A AGLA Calculator é uma calculadora gratuita e de código aberto para estudar e trabalhar com Geometria Analítica e Álgebra Linear. Além de apresentar resultados, ela mostra etapas da resolução e permite visualizar objetos matemáticos em duas e três dimensões.
+AGLA Calculator is a free, open-source calculator for analytic geometry and linear algebra. It shows intermediate calculation steps and lets you explore mathematical objects in two and three dimensions.
 
-Foi pensada especialmente para estudantes e professores do ensino superior, mas pode ser usada por qualquer pessoa que precise explorar vetores, matrizes, sistemas lineares, retas, planos e cônicas.
+Designed for university students and teachers, it brings together tools for working with vectors, matrices, linear systems, lines, planes and conic sections.
 
-**[Abrir a calculadora no navegador](https://lsbjordao.github.io/agla-calc/)** · **[Instalar pela Microsoft Store](https://apps.microsoft.com/detail/9p5jbktgdqxd)**
+**[Open in your browser](https://lsbjordao.github.io/agla-calc/)** · **[Get it from the Microsoft Store](https://apps.microsoft.com/detail/9p5jbktgdqxd)**
 
-A interface está disponível em **português e inglês**, com temas claro e escuro. Depois de carregada e instalada, a aplicação também pode ser usada sem conexão à internet.
+The interface is available in English and Brazilian Portuguese, with light and dark themes. Once installed and loaded, the application can also be used offline.
 
-## O que você pode fazer
+## Features
 
-- **Vetores:** realizar operações vetoriais e trabalhar com condições envolvendo parâmetros.
-- **Matrizes:** calcular determinantes, inversas e outras operações de Álgebra Linear, incluindo resultados exatos quando aplicável.
-- **Sistemas lineares:** resolver e analisar sistemas, acompanhando as etapas de cálculo.
-- **Geometria analítica:** estudar pontos, distâncias, retas e planos.
-- **Cônicas:** investigar circunferências, parábolas, elipses e hipérboles, com suas propriedades e representações.
-- **Gráficos 2D e 3D:** visualizar resultados e explorar relações geométricas.
-- **Calculadora padrão e científica:** realizar operações usuais sem sair da aplicação.
+- **Vectors:** vector operations and problems involving parameters and constraints.
+- **Matrices:** determinants, inverses and other matrix operations, with exact results where applicable.
+- **Linear systems:** solve and analyze systems of equations, following the calculation steps.
+- **Analytic geometry:** work with points, distances, lines and planes.
+- **Conic sections:** explore circles, parabolas, ellipses and hyperbolas and their geometric properties.
+- **2D and 3D graphs:** visualize results and explore geometric relationships.
+- **Standard and scientific calculators:** perform everyday calculations within the same application.
 
-As operações disponíveis variam conforme o modo selecionado. Há botões de **Exemplo** em diversos modos para começar com valores preenchidos.
+Several modes include an **Example** button with sample inputs to help you get started.
 
-## Conheça a interface
+## Screenshots
 
-### Cônicas
+### Conic sections
 
-Identifique uma cônica, examine seus elementos e acompanhe sua representação no plano.
+Classify a conic section, examine its properties and see its graph.
 
-![Análise de cônicas na AGLA Calculator](assets/screenshots/wide-conics.png)
+![Conic section analysis](assets/screenshots/wide-conics.png)
 
-### Matrizes
+### Matrices
 
-Calcule a inversa de uma matriz e acompanhe a resolução, inclusive com frações exatas.
+Calculate a matrix inverse and follow the solution using exact fractions.
 
-![Cálculo de matriz inversa](assets/screenshots/wide-inverse-matrix.png)
+![Matrix inverse calculation](assets/screenshots/wide-inverse-matrix.png)
 
-### Geometria em 3D
+### 3D geometry
 
-Visualize planos e outros objetos espaciais em um gráfico interativo.
+Explore planes and other spatial objects in an interactive graph.
 
-![Visualização tridimensional de um plano](assets/screenshots/wide-plane-3d.png)
+![Interactive 3D plane](assets/screenshots/wide-plane-3d.png)
 
-## Análise Gráfica: experimente no plano cartesiano
+## Graphical analysis
 
-O modo **Gráficos → Análise Gráfica** permite reunir pontos, retas, funções e cônicas no mesmo plano. Você pode, por exemplo, inserir:
+The **Graphs → Graphical Analysis** mode lets you plot points, lines, functions and conic sections together. Try entering:
 
 ```text
 y = mx + b
@@ -52,51 +52,49 @@ x^2 + y^2 = 4
 P = (a,b)
 ```
 
-Quando uma expressão contém parâmetros, é possível variar seus valores e observar o efeito no gráfico. Você também pode mover o plano, ajustar o zoom e examinar interseções e propriedades aproximadas nas situações suportadas.
+Adjust the parameters to see how the objects change. Pan and zoom around the Cartesian plane, examine supported intersections and explore approximate geometric properties.
 
-**[Abrir diretamente a Análise Gráfica](https://lsbjordao.github.io/agla-calc/?mode=graphical-analysis)**
+[Open Graphical Analysis](https://lsbjordao.github.io/agla-calc/?mode=graphical-analysis)
 
-*Observação:* a análise gráfica não resolve todos os tipos de equação ou interseção; algumas propriedades são calculadas numericamente e apresentadas como aproximações.
+Not all equation types or intersections are supported. Some graphical properties are calculated numerically and displayed as approximations.
 
-## Como usar
+## Getting started
 
-1. Abra a [calculadora online](https://lsbjordao.github.io/agla-calc/) ou instale o aplicativo.
-2. Escolha um modo no menu lateral, como **Vetores**, **Matrizes**, **Sistemas lineares** ou **Cônicas**.
-3. Informe os valores solicitados, ou selecione **Exemplo** para conhecer uma operação.
-4. Clique em **Calcular** para ver o resultado e, quando disponível, a resolução e o gráfico.
+1. Open the calculator or install the application.
+2. Choose a mode from the sidebar, such as **Vectors**, **Matrices**, **Linear Systems** or **Conics**.
+3. Enter your values or select **Example** to try an operation.
+4. Select **Calculate** to see the result, calculation steps and graph, where available.
 
-Para localizar uma operação, use a busca no canto superior direito ou pressione **Ctrl+K**. Os botões **PT / EN** alternam o idioma, e o ícone de sol ou lua muda o tema.
+Use **Ctrl+K** to search for operations, **PT / EN** to switch languages, and the sun or moon icon to change the theme.
 
-## Onde acessar
+## Download and installation
 
-| Plataforma | Acesso |
+| Platform | Access |
 | --- | --- |
-| **Navegador** | [Usar a AGLA Calculator](https://lsbjordao.github.io/agla-calc/) |
-| **Windows** | [Instalar pela Microsoft Store](https://apps.microsoft.com/detail/9p5jbktgdqxd) |
-| **Linux** | [Consultar pacotes disponíveis nas versões do GitHub](https://github.com/lsbjordao/agla-calc/releases) |
+| Web | [Open AGLA Calculator](https://lsbjordao.github.io/agla-calc/) |
+| Windows | [Microsoft Store](https://apps.microsoft.com/detail/9p5jbktgdqxd) |
+| Linux | [GitHub Releases](https://github.com/lsbjordao/agla-calc/releases) |
 
-No navegador, também é possível instalar o aplicativo como PWA quando essa opção estiver disponível. No Linux, os pacotes Flatpak são distribuídos pelo próprio repositório; **a AGLA Calculator não está publicada no Flathub**.
+The web application can also be installed as a PWA in supported browsers. Linux Flatpak packages are distributed through this repository; AGLA Calculator is not published on Flathub.
 
-## Sobre o projeto
+## About the project
 
-A AGLA Calculator é um projeto independente, desenvolvido e mantido por **Lucas Sá Barreto Jordão**, com a proposta de reunir operações comuns de Geometria Analítica e Álgebra Linear em uma ferramenta de consulta, estudo e exploração visual.
+AGLA Calculator is maintained by **Lucas Sá Barreto Jordão** as an educational resource for studying and exploring analytic geometry and linear algebra.
 
-O código-fonte está disponível para consulta e contribuição. Sugestões, relatos de erros e exemplos de resultados incorretos podem ser enviados pela seção [Issues](https://github.com/lsbjordao/agla-calc/issues).
+The source code is open for inspection and contributions. Suggestions, bug reports and examples of incorrect results are welcome in the [Issues](https://github.com/lsbjordao/agla-calc/issues) section.
 
-O desenvolvimento contou com assistência de ferramentas de inteligência artificial. O projeto segue em evolução, e resultados usados em trabalhos acadêmicos ou aplicações críticas devem ser verificados independentemente.
+AI tools assisted the development of this project. The application is still evolving, and results used in academic work or critical applications should be independently verified.
 
-## Para quem deseja contribuir
+## Contributing
 
-Para executar uma cópia local, tenha Python 3 instalado e rode, na pasta do projeto:
+To run the application locally, install Python 3 and Node.js, then run the following commands from the repository directory:
 
 ```bash
 npm start
 ```
 
-Depois, acesse `http://localhost:8000`. Para executar os testes automatizados, use `npm test` (é necessário ter Node.js instalado).
+Open `http://localhost:8000`. To run the automated tests, use `npm test`.
 
-Os arquivos da aplicação, testes e configurações de empacotamento estão disponíveis neste repositório.
+## License
 
-## Licença
-
-Distribuído sob a licença **MIT**. Consulte o arquivo [LICENSE](LICENSE).
+Released under the [MIT License](LICENSE).
