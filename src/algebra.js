@@ -143,6 +143,13 @@ function call(name,args,steps){
   }
   result.label=`${name}(${label})`;return result;
  }
+ if(['rank','posto','nullity','nulidade'].includes(key)){
+  if(args.length!==1||args[0].kind!=='matrix')fail(`${name} exige uma matriz.`);
+  const a=args[0],label=a.label||'matriz',r=rankNullityOf(a),isRank=key==='rank'||key==='posto',v=isRank?r.rank:r.nullity;
+  const result=scalar(v,Exact.rational(BigInt(v)),`${name}(${label})`);
+  steps.push(isRank?`${name}(${label}) = ${v}: número de pivôs na forma escalonada reduzida.`:`${name}(${label}) = ${r.cols} − ${r.rank} = ${v}: número de colunas menos o posto (dimensão do núcleo).`);
+  return result;
+ }
  const functions={sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,abs:Math.abs,sqrt:Math.sqrt,ln:Math.log,log:Math.log10,exp:Math.exp,floor:Math.floor,ceil:Math.ceil,round:Math.round,sign:Math.sign,min:Math.min,max:Math.max,pow:Math.pow};
  if(!Object.hasOwn(functions,key))fail('Função desconhecida: '+name);
  const expected=key==='pow'?2:['min','max'].includes(key)?null:1;
@@ -297,4 +304,31 @@ export function solveDetailed(rawA,rawB,variables){
  const r=M.solve(a.value,b),classification={unique:'SPD',infinite:'SPI',inconsistent:'SI'}[r.classification];
  const general=M.generalSolution(r),namedGeneral=variables?general.replace(/^\([^)]*\)/,`(${variables.join(', ')})`):general;
  return {...r,exact:false,exactText:null,exactInput:null,generalSolution:namedGeneral,explanation:`${classification}: classificação por eliminação numérica com tolerância. Esta entrada está fora do domínio ou do limite do modo exato (até 8×8).`,stages:[{description:'Matriz ampliada inicial [A | b] (aproximação numérica)',matrix:a.value.map((row,i)=>[...row,b[i]].map(M.fmt))},...r.steps.map(description=>({description})),{description:'Forma escalonada reduzida (aproximação numérica)',matrix:r.rref.map(row=>row.map(M.fmt))}]};
+}
+
+/**
+ * Posto, nulidade e base do núcleo N(A) por Gauss–Jordan em A.
+ * Exato até 8×8 (frações e raízes); fora disso, eliminação numérica com tolerância.
+ */
+export function rankNullity(rawA){return rankNullityOf(parseMatrixEntity(rawA));}
+function rankNullityOf(a){
+ const m=a.value.length,n=a.value[0].length;
+ const names=Array.from({length:n},(_,i)=>n<=3?['x','y','z'][i]:`x${i+1}`);
+ const summarize=({rank,pivotCols,basis,stages,exact})=>{
+  const nullity=n-rank,free=Array.from({length:n},(_,i)=>i).filter(i=>!pivotCols.includes(i));
+  return {exact,rank,nullity,rows:m,cols:n,pivotColumns:pivotCols.map(c=>c+1),freeVariables:free.map(c=>names[c]),basis,stages,
+   explanation:`posto(A) = ${rank} pivô(s) na forma escalonada reduzida; nulidade(A) = ${n} − ${rank} = ${nullity}, o número de variáveis livres de Ax = 0.`};
+ };
+ const ex=a.exact&&Math.max(m,n)<=8?attempt(()=>{
+  const r=reduceExact(a.exact,n,'Matriz A inicial'),pivotCols=r.pivots.map(p=>p.col);
+  const basis=Array.from({length:n},(_,i)=>i).filter(i=>!pivotCols.includes(i)).map(col=>{const v=Array(n).fill(ZERO);v[col]=ONE;for(const p of r.pivots)v[p.col]=r.matrix[p.row][col].neg();return v;});
+  const stages=[...r.stages,{description:`Forma escalonada reduzida: ${r.pivots.length} linha(s) com pivô e ${m-r.pivots.length} linha(s) nula(s).`}];
+  return summarize({exact:true,rank:r.pivots.length,pivotCols,stages,basis:basis.map(v=>({text:'('+v.map(x=>x.toString()).join(', ')+')',value:v.map(x=>finite(x.toNumber()))}))});
+ }):null;
+ if(ex)return ex;
+ const g=M.elimination(a.value,{reduced:true,steps:true}),R=g.matrix,pivotCols=g.pivots.map(p=>p.col);
+ const basis=Array.from({length:n},(_,i)=>i).filter(i=>!pivotCols.includes(i)).map(col=>{const v=Array(n).fill(0);v[col]=1;g.pivots.forEach((p,row)=>{v[p.col]=R[row][col]===0?0:-R[row][col];});return v;});
+ return summarize({exact:false,rank:g.rank,pivotCols,
+  basis:basis.map(v=>({text:'('+v.map(M.fmt).join(', ')+')',value:v})),
+  stages:[{description:'Matriz A inicial (aproximação numérica)',matrix:a.value.map(row=>row.map(M.fmt))},...g.steps.map(description=>({description})),{description:'Forma escalonada reduzida (aproximação numérica)',matrix:R.map(row=>row.map(M.fmt))}]});
 }

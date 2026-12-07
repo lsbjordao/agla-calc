@@ -6,7 +6,7 @@ const base='https://lsbjordao.github.io/agla-calc/';
 const modes={matrices:'Matrizes',vectors:'Vetores',systems:'Sistemas lineares',conics:'Cônicas',transform:'Transformações 2D',spatial:'Retas e planos',constraints:'Matrizes com condições',parameters:'Vetores com condições'};
 const operations={
  'conics/analyze':'Analisar equação','conics/metricRelations':'Relações métricas das cônicas','conics/tangentParameter':'Parâmetro: reta tangente','conics/ellipseEquilateral':'Elipse equilátera','conics/hyperbolaEquilateral':'Hipérbole equilátera',
- 'matrices/matmul':'Multiplicação AB','matrices/det':'Determinante','matrices/inv':'Matriz inversa','matrices/classify':'Classificar matriz','matrices/transpose':'Transposta',
+ 'matrices/matmul':'Multiplicação AB','matrices/det':'Determinante','matrices/inv':'Matriz inversa','matrices/classify':'Classificar matriz','matrices/transpose':'Transposta','matrices/rank':'Posto e nulidade',
  'systems/solve':'Resolver Ax = b','vectors/dot':'Produto escalar','vectors/norm':'Norma de u','vectors/angle':'Ângulo entre u e v','vectors/triple':'Produto misto',
  'transform/apply':'Transformar vetor Tv','transform/identify':'Identificar transformação',
  'spatial/intersect':'Interseção reta–plano','spatial/distancePlane':'Distância ponto–plano','spatial/distanceLine':'Distância ponto–reta',

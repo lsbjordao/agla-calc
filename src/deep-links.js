@@ -1,6 +1,6 @@
 // Only operations whose inputs have a dedicated integration contract are exposed.
 export const DEEP_LINK_OPERATIONS={
- matrices:{inv:['a'],det:['a'],matmul:['a','b'],expression:['a','b','c','expression'],classify:['a'],transpose:['a']},
+ matrices:{inv:['a'],det:['a'],matmul:['a','b'],expression:['a','b','c','expression'],classify:['a'],transpose:['a'],rank:['a']},
  vectors:{dot:['a','b'],norm:['a'],angle:['a','b'],triple:['a','b','c']},
  systems:{solve:['a','b']},
  transform:{apply:['a','b'],identify:['a']},

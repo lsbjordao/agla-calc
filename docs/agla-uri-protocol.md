@@ -18,7 +18,7 @@ Não há backend nem retorno de resultados ao documento.
 | matrices | inv, det | a |
 | matrices | matmul | a, b |
 | matrices | expression | a, b, c, expression |
-| matrices | classify, transpose | a |
+| matrices | classify, transpose, rank | a |
 | vectors | dot, angle | a, b |
 | vectors | norm | a |
 | vectors | triple | a, b, c |
@@ -51,6 +51,12 @@ componentes separadas por vírgula. Use `URLSearchParams`: `+` literal deve
 ser `%2B`. O limite é 4096 bytes por URI, 256 caracteres por campo e, nos
 formulários matriciais e vetoriais, até 8 linhas/componentes ou colunas.
 Entradas são não confiáveis; somente as operações acima são aceitas.
+`matrices/rank` abre **Posto e nulidade**: aceita matriz retangular e mostra
+posto, nulidade, colunas pivô, variáveis livres de Ax = 0 e uma base do
+núcleo, com aritmética exata até 8×8. Exemplo:
+`agla://matrices/rank?v=1&a=1%2C2%2C3%3B2%2C4%2C6%3B1%2C0%2C1&run=1`.
+As funções `rank(...)` e `nullity(...)` (ou `posto`, `nulidade`) também
+podem ser usadas no campo `expression` de `matrices/expression`.
 Em `parameters`, o campo público `vectorV` corresponde ao vetor v da
 interface; `v` está reservado para a versão do protocolo. Campos de seleção
 usam os identificadores internos, como `metricType=ellipse`.

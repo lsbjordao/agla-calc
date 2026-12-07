@@ -54,3 +54,21 @@ test('matrix expression passes all three matrices and evaluates exactly',async()
  assert.throws(()=>serializeDeepLink({...link,inputs:missing}));
  assert.throws(()=>serializeDeepLink({...link,inputs:{...link.inputs,statement:'not allowed'}}));
 });
+
+test('posto e nulidade é exposto como matrices/rank',async()=>{
+ const {parseFormInputs,formInputKeys}=await import('../src/inputs.js');
+ const {rankNullity}=await import('../src/algebra.js');
+ const link={version:1,mode:'matrices',operation:'rank',inputs:{a:'1,2,3;2,4,6;1,0,1'},autoRun:true};
+ const desktop=serializeDeepLink(link);
+ assert.equal(desktop,'agla://matrices/rank?v=1&a=1%2C2%2C3%3B2%2C4%2C6%3B1%2C0%2C1&run=1');
+ for(const parsed of [parseDesktopLink(desktop),parseWebFragment(new URL(serializeDeepLink(link,'https://example.org/')).hash)]){
+  assert.deepEqual({...parsed,inputs:{...parsed.inputs}},link);
+  assert.deepEqual(formInputKeys(parsed.mode,parsed.operation),['a']);
+  assert.equal(parseFormInputs(parsed.mode,parsed.inputs,parsed.operation).a.length,3);
+  const r=rankNullity(parsed.inputs.a);
+  assert.equal(r.rank,2);assert.equal(r.nullity,1);
+ }
+ assert.throws(()=>parseDesktopLink('agla://matrices/rank?v=1'));
+ assert.throws(()=>parseDesktopLink('agla://matrices/rank?v=1&a=1&b=2'));
+ assert.throws(()=>parseDesktopLink('agla://matrices/nullity?v=1&a=1'));
+});

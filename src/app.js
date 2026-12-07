@@ -1,6 +1,6 @@
 import * as M from './math.js';
 import {parseFormInputs,formInputKeys} from './inputs.js';
-import {evaluateAlgebra,solveDetailed,inverseStages} from './algebra.js';
+import {evaluateAlgebra,solveDetailed,inverseStages,rankNullity} from './algebra.js';
 import {drawPlot} from './plot.js';
 import {Plot3D} from './plot3d.js';
 import {STUDY_MODES,studyInputKeys} from './study.js';
@@ -25,7 +25,7 @@ baseModes['graphical-analysis']=['Análise Gráfica','Equações, pontos e parâ
 const field=(label,defaultValue,help='',wide=false)=>({label,defaultValue,help,wide});
 const fields={
  vectors:{a:field('Vetor u','3, 4','Separe componentes por vírgula'),b:field('Vetor v','2, 1','Use ponto para casas decimais'),c:field('Vetor w','1, 1','Usado no produto misto')},
- matrices:{a:field('Matriz A','2, 1; 1, 3','Uma linha por ponto e vírgula; células aceitam frações e raízes',true),b:field('Matriz B','1, 2; 3, 4','Necessária somente quando usada na operação',true),c:field('Matriz C','','Opcional: usada em expressões com C',true),k:field('Expoente / escalar','2'),expression:field('Expressão','det(A)*det(B)/det(C)','Use A, B, C, det, inv, transpose e + − * / ^. Ex.: 2*transpose(A+B)',true)},
+ matrices:{a:field('Matriz A','2, 1; 1, 3','Uma linha por ponto e vírgula; células aceitam frações e raízes',true),b:field('Matriz B','1, 2; 3, 4','Necessária somente quando usada na operação',true),c:field('Matriz C','','Opcional: usada em expressões com C',true),k:field('Expoente / escalar','2'),expression:field('Expressão','det(A)*det(B)/det(C)','Use A, B, C, det, inv, transpose, rank, nullity e + − * / ^. Ex.: 2*transpose(A+B)',true)},
  systems:{a:field('Coeficientes A','2, 1; 1, 3','Cada linha representa uma equação',true),b:field('Termos independentes b','5, 7','Um termo para cada equação',true)},
  geometry:{a:field('Ponto A','1, 1','Coordenadas x,y ou x,y,z'),b:field('Ponto B','5, 3'),c:field('Ponto C','2, 5')},
  transform:{a:field('Matriz de transformação T','1, -1; 1, 1','Matriz 2 × 2',true),u1:field('Vetor u₁','1, 0','Vetor cuja imagem é conhecida'),w1:field('Imagem M(u₁)','2, 1','Para onde M leva u₁'),u2:field('Vetor u₂','0, 1','Não pode ser paralelo a u₁'),w2:field('Imagem M(u₂)','-1, 3','Para onde M leva u₂'),b:field('Vetor v','2, 1','Em Matriz pelas imagens é opcional: vazio calcula só M'),k:field('Escala','2')},
@@ -52,6 +52,11 @@ const reductionResponse=(raw,a,augmented=true)=>{
  const text=r.exact?stages.at(-1).matrix.map(row=>'[ '+row.join('    ')+' ]').join('\n'):null;
  const input=r.exact?r.exactRref.map(row=>(augmented?row:row.slice(0,cols)).join(', ')).join('; '):null;
  return {...response(values,augmented?r.explanation:'Forma escalonada reduzida de A.',null,null,{posto:augmented?r.augmentedRank:r.rank}),exact:r.exact,exactText:text,exactInput:input,stages};
+};
+const rankNullityResponse=rawA=>{
+ const r=rankNullity(rawA),out={'Dimensão':`${r.rows} × ${r.cols}`,'Posto':r.rank,'Nulidade':r.nullity,'Teorema do posto e nulidade':`posto + nulidade = ${r.rank} + ${r.nullity} = ${r.cols} = número de colunas`,
+  'Colunas pivô':r.pivotColumns.length?r.pivotColumns.join(', '):'Nenhuma: A é a matriz nula','Variáveis livres de Ax = 0':r.freeVariables.length?r.freeVariables.join(', '):'Nenhuma','Base do núcleo N(A)':r.basis.length?r.basis.map(v=>v.text):'Apenas o vetor nulo: núcleo trivial'};
+ return {...response(out,r.explanation),exact:r.exact,stages:r.stages};
 };
 const degrees=n=>n*180/Math.PI;
 const matrix2=A=>{if(A.length!==2||A[0].length!==2)throw new M.GaalError('Esta operação exige uma matriz 2×2.');return A;};
@@ -98,7 +103,7 @@ const ops={
  op('det','Determinante','|A|',({raw})=>matrixCalculation('det(A)',raw)),
  op('expression','Expressão com A, B e C','ƒ',({expression,named})=>algebraResponse(expression,named)),
  op('inv','Matriz inversa','A⁻¹',({raw})=>{const detail=inverseStages(raw.a);try{const out=matrixCalculation('inv(A)',raw);if(detail?.invertible)out.stages=detail.stages;return out;}catch(err){if(detail&&!detail.invertible)return {...response('A não tem inversa','No escalonamento de [A | I], o lado esquerdo fica com uma linha de zeros: det A = 0.'),exact:true,stages:detail.stages};throw err;}}),
- op('rank','Posto (rank)','r',({a})=>response(M.rank(a),'Número de pivôs independentes.')),
+ op('rank','Posto e nulidade','r',({raw})=>rankNullityResponse(raw.a)),
  op('classify','Classificar matriz','?',({a})=>{const c=M.classifyMatrix(a),out={'Dimensão':c.dimensao,'É':c.propriedades.join(' · ')};if(c.naoE.length)out['Não é']=c.naoE.join(' · ');if(c.determinante!==undefined)out['Determinante']=c.determinante;
    return response(out,'Testes com tolerância numérica: simétrica (Aᵀ = A), antissimétrica (Aᵀ = −A), triangular (zeros abaixo/acima da diagonal), ortogonal (A·Aᵀ = I), involutória (A² = I), idempotente (A² = A).');}),
  op('rref','Gauss–Jordan','⇢',({a,raw})=>reductionResponse(raw,a,false)),
@@ -228,7 +233,7 @@ function resultElement(v,depth=0,key=''){v=presentLineResult(v,key);if(v===null|
  if(typeof v==='number'||typeof v==='string'||typeof v==='boolean'){const p=document.createElement('div');p.className=depth?'result-sub':'result-primary';p.textContent=typeof v==='number'?M.fmt(v):tr(String(v));return p;}
  if(Array.isArray(v)){
   const scalar=value=>typeof value==='number'||typeof value==='string';
-  if(v.every(scalar)||v.every(row=>Array.isArray(row)&&row.every(scalar))){const pre=document.createElement('pre');pre.className='result-block';pre.textContent=['diretrizes','assintotas','retas'].includes(key)&&v.every(item=>typeof item==='string')?v.map(tr).join('\n'):M.formatValue(v);return pre;}
+  if(v.every(scalar)||v.every(row=>Array.isArray(row)&&row.every(scalar))){const pre=document.createElement('pre');pre.className='result-block';pre.textContent=['diretrizes','assintotas','retas','Base do núcleo N(A)'].includes(key)&&v.every(item=>typeof item==='string')?v.map(tr).join('\n'):M.formatValue(v);return pre;}
   const group=document.createElement('div');for(const item of v)group.append(resultElement(item,depth+1,key));return group;
  }
  const container=document.createElement('div');for(const [key,val] of Object.entries(v)){let label=document.createElement('div');label.className='result-label';label.textContent=resultLabel(key);container.append(label,resultElement(key==='classification'?(classificationLabels[val]??val):val,depth+1,key));}return container;}
