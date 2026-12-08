@@ -1,11 +1,12 @@
 // Only operations whose inputs have a dedicated integration contract are exposed.
 export const DEEP_LINK_OPERATIONS={
- matrices:{inv:['a'],det:['a'],matmul:['a','b'],expression:['a','b','c','expression'],classify:['a'],transpose:['a'],rank:['a']},
- vectors:{dot:['a','b'],norm:['a'],angle:['a','b'],triple:['a','b','c']},
- systems:{solve:['a','b']},
+ matrices:{inv:['a'],det:['a'],matmul:['a','b'],expression:['a','b','c','expression'],classify:['a'],transpose:['a'],rank:['a'],rref:['a'],
+  eigen:['a'],diagonalize:['a'],orthDiagonalize:['a'],gramSchmidt:['a'],projection:['a','b']},
+ vectors:{dot:['a','b'],norm:['a'],angle:['a','b'],triple:['a','b','c'],cross:['a','b'],proj:['a','b']},
+ systems:{solve:['a','b'],consistency:['a'],discuss:['paramEquations','parameter'],cramer:['equations']},
  transform:{apply:['a','b'],identify:['a']},
  conics:{analyze:['equation'],metricRelations:['metricType'],tangentParameter:['tangentConic','tangentLine','tangentSymbol'],ellipseEquilateral:[],hyperbolaEquilateral:[]},
- constraints:{complete:['a','propertyA','b','propertyB','expression'],dimensions:['nRows','nCols','pCols']},
+ constraints:{complete:['a','propertyA','b','propertyB','expression'],dimensions:['nRows','nCols','pCols'],expressionDeterminant:['exprOrder','exprDetA','exprDet']},
  parameters:{
   orthogonal:['u','vectorV','symbol'],coplanar:['u','vectorV','w','symbol'],
   angle:['u','vectorV','symbol','angle'],norm:['u','vectorV','symbol','normOffset'],
@@ -22,6 +23,9 @@ export const DEEP_LINK_OPERATIONS={
  },
  graph3d:{plane:['a','b','c']}
 };
+
+// Campos que podem ser omitidos (quando presentes, seguem as mesmas regras dos obrigatórios).
+export const DEEP_LINK_OPTIONAL={constraints:{expressionDeterminant:['exprDetB','exprDetC','exprSymmetric']}};
 
 const fail=()=>{throw new Error('Link de cálculo inválido ou não suportado.');};
 const bytes=value=>new TextEncoder().encode(value).length;
@@ -42,10 +46,11 @@ export function validateDeepLink(link){
  const operations=Object.hasOwn(DEEP_LINK_OPERATIONS,link.mode)?DEEP_LINK_OPERATIONS[link.mode]:null;
  const required=operations&&Object.hasOwn(operations,link.operation)?operations[link.operation]:null;
  if(!required)fail();
+ const optional=DEEP_LINK_OPTIONAL[link.mode]?.[link.operation]??[];
  const keys=Object.keys(link.inputs);
- if(keys.length!==required.length||keys.some(key=>!required.includes(key)))fail();
+ if(required.some(key=>!keys.includes(key))||keys.some(key=>!required.includes(key)&&!optional.includes(key)))fail();
  const inputs=Object.create(null);
- for(const key of required){
+ for(const key of [...required,...optional.filter(key=>keys.includes(key))]){
   const value=link.inputs[key];
   if(typeof value!=='string'||!value.trim()||value.length>256||/[\u0000-\u0008\u000b-\u001f\u007f]/.test(value))fail();
   // Bound external input before the mathematical parsers are invoked.

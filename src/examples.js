@@ -29,7 +29,11 @@ export const OPERATION_EXAMPLES={
   matsub:{a:'5, 3; 2, 1',b:'1, 1; 1, 1'},
   transpose:{a:'1, 2, 3; 4, 5, 6'},
   trace:{a:'3, 1, 0; 2, 4, 1; 0, 5, 2'},
-  eigen:{a:'4, 1; 2, 3'},
+  eigen:{a:'2, 1, 1; 1, 2, 1; 1, 1, 2'},
+  diagonalize:{a:'4, 1; 2, 3'},
+  orthDiagonalize:{a:'3, 1; 1, 3'},
+  gramSchmidt:{a:'1, 1, 0; 1, 0, 1; 0, 1, 1'},
+  projection:{a:'0, 2, 0; 1, -1, 1',b:'1, 2, 0'},
   lu:{a:'2, 1, 1; 4, 3, 3; 8, 7, 9'},
   qr:{a:'1, 1; 1, -1; 0, 1'},
   svd:{a:'3, 0; 4, 5'},
@@ -44,7 +48,8 @@ export const OPERATION_EXAMPLES={
   cramer:{equations:'2x+y-z=1\nx-y+2z=5\n3x+2y+z=10'},
   rrefsys:{a:'1, 1, 1; 0, 2, 5; 2, 5, -1',b:'6, -4, 27'},
   lstsq:{a:'1, 0; 1, 1; 1, 2',b:'1, 2, 2'},
-  rankcoef:{a:'1, 2, 3; 2, 4, 6; 0, 1, 1'}
+  rankcoef:{a:'1, 2, 3; 2, 4, 6; 0, 1, 1'},
+  consistency:{a:'1, -3; 3, 1; 1, 7; 2, 4'}
  },
  geometry:{
   distance:{a:'0, 0',b:'3, 4'},

@@ -18,6 +18,8 @@ import {mountGraphicalAnalysis} from './graphical-analysis-ui.js';
 import {parseDesktopLink,parseWebFragment} from './deep-links.js';
 import {equationPolynomial,parsePolynomial} from './polynomial.js';
 import {parseLineEquation} from './line-equation.js';
+import {eigenAnalysis,diagonalize,orthogonalDiagonalize,gramSchmidt,projectOntoSpan,consistencyConditions} from './spectral.js';
+import {determinantOfExpression} from './det-rules.js';
 
 const $=id=>document.getElementById(id);
 const baseModes={standard:['Padrão','Aritmética'],scientific:['Científica','Expressões'],vectors:['Vetores','ℝ² e ℝ³'],matrices:['Matrizes','Álgebra linear'],systems:['Sistemas lineares','Eliminação e soluções'],geometry:['Geometria analítica','Pontos, retas e planos'],transform:['Transformações 2D','Matrizes e vetores'],graph2d:['Gráfico 2D','Plano cartesiano'],graph3d:['Gráfico 3D','Espaço cartesiano']};
@@ -44,6 +46,7 @@ const pad3=v=>[v[0]??0,v[1]??0,v[2]??0];
 const vectorScene=(a,b)=>({vectors:[{name:'u',xy:a.slice(0,2),xyz:pad3(a)},...(b?[{name:'v',xy:b.slice(0,2),xyz:pad3(b)}]:[])]});
 const response=(value,note='',scene=null,view=null,extra=null)=>({value,note,scene,view,extra});
 const algebraResponse=(expression,context)=>{const r=evaluateAlgebra(expression,context);return {...response(r.value,r.exactText?'Resultado preservado por aritmética exata.':'Resultado numérico: esta expressão está fora do domínio ou dos limites do cálculo exato.',null,null,{steps:r.steps}),exactText:r.exactText,exactInput:r.exactInput,factored:r.factored};};
+const spectralResponse=r=>({...response(r.value,r.note,null,null,r.extra??null),exact:r.exact,stages:r.stages});
 const matrixCalculation=(expression,raw)=>algebraResponse(expression,{A:raw.a,B:raw.b,C:raw.c});
 const reductionResponse=(raw,a,augmented=true)=>{
  const r=solveDetailed(raw.a,augmented?raw.b:Array(a.length).fill('0').join(',')),cols=a[0].length;
@@ -112,7 +115,11 @@ const ops={
  op('matsub','Diferença A − B','−',({raw})=>matrixCalculation('A-B',raw)),
  op('transpose','Transposta Aᵀ','T',({raw})=>matrixCalculation('transpose(A)',raw)),
  op('trace','Traço de A','tr',({raw})=>matrixCalculation('trace(A)',raw)),
- op('eigen','Autovalores reais 2×2','λ',({a})=>response(M.eigen2(a),'Para matrizes 2×2 com autovalores reais.')),
+ op('eigen','Autovalores e autovetores','λ',({raw})=>spectralResponse(eigenAnalysis(raw.a))),
+ op('diagonalize','Diagonalização (P e D)','PDP⁻¹',({raw})=>spectralResponse(diagonalize(raw.a))),
+ op('orthDiagonalize','Diagonalização ortogonal (Q e D)','QDQᵀ',({raw})=>spectralResponse(orthogonalDiagonalize(raw.a))),
+ op('gramSchmidt','Gram–Schmidt (linhas de A)','⊥',({raw})=>spectralResponse(gramSchmidt(raw.a))),
+ op('projection','Projeção de B sobre o espaço gerado pelas linhas de A','↘',({raw})=>spectralResponse(projectOntoSpan(raw.a,raw.b))),
  op('lu','Decomposição LU','LU',({a})=>response(M.lu(a),'Pivotamento parcial: P · A = L · U.')),
  op('qr','Decomposição QR','QR',({a})=>response(M.qr(a),'QR econômico, m ≥ n.')),
  op('svd','Decomposição SVD','Σ',({a})=>response(M.svd(a),'A ≈ U · diag(S) · Vᵀ.')),
@@ -130,7 +137,8 @@ const ops={
    return {...response(value,note+' '+r.explanation,scene,view,{classificacao:{unique:'SPD',infinite:'SPI',inconsistent:'SI'}[r.classification],homogeneo:r.homogeneous?'sim':'não',solucaoGeral:r.classification==='unique'?r.generalSolution:null,postoA:r.rank,postoAmpliado:r.augmentedRank,variaveisLivres:r.free.map(x=>variables?.[x]??`x${x+1}`),residuo:r.residual}),exactText:r.exactText,exactInput:r.exactInput,stages:r.stages,exact:r.exact};}),
  op('rrefsys','Escalonar [A | b]','⇢',({a,raw})=>reductionResponse(raw,a)),
  op('lstsq','Mínimos quadrados','≈',({a,b})=>{const r=M.lstsq(a,b);return response(r.solution,'Solução aproximada de norma mínima',null,null,{residuo:r.residual});}),
- op('rankcoef','Posto de A','r',({a})=>response(M.rank(a),'Número de linhas/colunas independentes.'))
+ op('rankcoef','Posto de A','r',({a})=>response(M.rank(a),'Número de linhas/colunas independentes.')),
+ op('consistency','Condições sobre b para haver solução','b?',({raw})=>spectralResponse(consistencyConditions(raw.a)))
  ],
  geometry:[
  op('distance','Distância AB','↔',({a,b})=>response(M.distance(a,b),'Distância euclidiana',scenePoints(a,b))),
@@ -233,7 +241,7 @@ function resultElement(v,depth=0,key=''){v=presentLineResult(v,key);if(v===null|
  if(typeof v==='number'||typeof v==='string'||typeof v==='boolean'){const p=document.createElement('div');p.className=depth?'result-sub':'result-primary';p.textContent=typeof v==='number'?M.fmt(v):tr(String(v));return p;}
  if(Array.isArray(v)){
   const scalar=value=>typeof value==='number'||typeof value==='string';
-  if(v.every(scalar)||v.every(row=>Array.isArray(row)&&row.every(scalar))){const pre=document.createElement('pre');pre.className='result-block';pre.textContent=['diretrizes','assintotas','retas','Base do núcleo N(A)'].includes(key)&&v.every(item=>typeof item==='string')?v.map(tr).join('\n'):M.formatValue(v);return pre;}
+  if(v.every(scalar)||v.every(row=>Array.isArray(row)&&row.every(scalar))){const pre=document.createElement('pre');pre.className='result-block';pre.textContent=['diretrizes','assintotas','retas','Base do núcleo N(A)','Autovalores','Base ortogonal','Base ortonormal','Vetores descartados (dependentes)','Base ortogonal de W','Condições sobre b'].includes(key)&&v.every(item=>typeof item==='string')?v.map(tr).join('\n'):M.formatValue(v);return pre;}
   const group=document.createElement('div');for(const item of v)group.append(resultElement(item,depth+1,key));return group;
  }
  const container=document.createElement('div');for(const [key,val] of Object.entries(v)){let label=document.createElement('div');label.className='result-label';label.textContent=resultLabel(key);container.append(label,resultElement(key==='classification'?(classificationLabels[val]??val):val,depth+1,key));}return container;}
@@ -371,6 +379,14 @@ function applyDeepLink(link,initial=false){
     equationPolynomial(link.inputs.tangentConic,['x','y',symbol],2);
     equationPolynomial(link.inputs.tangentLine,['x','y',symbol],1);
    }
+  }else if(link.mode==='systems'&&['discuss','cramer'].includes(link.operation)){
+   if(link.operation==='discuss'){
+    if(!/^[a-z]$/.test(link.inputs.parameter)||['x','y','z'].includes(link.inputs.parameter))throw new Error('symbol');
+    discussParametricSystem(link.inputs.paramEquations,link.inputs.parameter);
+   }else cramerRule(link.inputs.equations);
+  }else if(link.mode==='constraints'&&link.operation==='expressionDeterminant'){
+   if(!/^[1-8]$/.test(link.inputs.exprOrder))throw new Error('order');
+   determinantOfExpression(link.inputs.exprOrder,{A:link.inputs.exprDetA,B:link.inputs.exprDetB??'',C:link.inputs.exprDetC??''},link.inputs.exprDet,link.inputs.exprSymmetric??'');
   }else if(link.mode==='constraints'){
    if(link.operation==='dimensions'){
     for(const value of Object.values(link.inputs))if(!/^[1-9]\d?$/.test(value)||Number(value)>20)throw new Error('dimension');
@@ -414,9 +430,10 @@ function applyDeepLink(link,initial=false){
    for(const value of Object.values(input)){
     if(Array.isArray(value)&&(value.length>8||value.some(row=>Array.isArray(row)&&row.length>8)))throw new Error('limit');
    }
-   if(link.mode==='matrices'&&['inv','det'].includes(link.operation)&&input.a.length!==input.a[0].length)throw new Error('shape');
+   if(link.mode==='matrices'&&['inv','det','eigen','diagonalize','orthDiagonalize'].includes(link.operation)&&input.a.length!==input.a[0].length)throw new Error('shape');
+   if(link.mode==='matrices'&&link.operation==='projection'&&(Math.min(input.b.length,input.b[0].length)!==1||input.b.flat().length!==input.a[0].length))throw new Error('shape');
    if(link.mode==='matrices'&&link.operation==='matmul'&&input.a[0].length!==input.b.length)throw new Error('shape');
-   if(link.mode==='systems'&&input.a.length!==input.b.length)throw new Error('shape');
+   if(link.mode==='systems'&&input.b&&input.a.length!==input.b.length)throw new Error('shape');
    if(link.mode==='vectors'&&input.b&&input.a.length!==input.b.length)throw new Error('shape');
    if(link.mode==='vectors'&&input.c&&input.c.length!==input.a.length)throw new Error('shape');
    if(link.mode==='transform'&&(input.a.length!==2||input.a[0].length!==2||(input.b&&input.b.length!==2)))throw new Error('shape');

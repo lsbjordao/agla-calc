@@ -72,3 +72,26 @@ test('posto e nulidade é exposto como matrices/rank',async()=>{
  assert.throws(()=>parseDesktopLink('agla://matrices/rank?v=1&a=1&b=2'));
  assert.throws(()=>parseDesktopLink('agla://matrices/nullity?v=1&a=1'));
 });
+test('modos GAAL novos entram no contrato v1',()=>{
+ for(const uri of [
+  'agla://matrices/eigen?v=1&a=2%2C1%3B1%2C2','agla://matrices/diagonalize?v=1&a=4%2C1%3B2%2C3',
+  'agla://matrices/orthDiagonalize?v=1&a=3%2C1%3B1%2C3','agla://matrices/gramSchmidt?v=1&a=1%2C1%3B1%2C0',
+  'agla://matrices/projection?v=1&a=1%2C0%2C0&b=1%2C2%2C3','agla://matrices/rref?v=1&a=1%2C2%3B3%2C4',
+  'agla://vectors/cross?v=1&a=1%2C0%2C0&b=0%2C1%2C0','agla://vectors/proj?v=1&a=1%2C2&b=3%2C4',
+  'agla://systems/consistency?v=1&a=1%2C2%3B2%2C4','agla://systems/cramer?v=1&equations=x%2By%3D1',
+  'agla://systems/discuss?v=1&paramEquations=x%2Bky%3D1&parameter=k'
+ ])assert.equal(parseDesktopLink(uri).version,1,uri);
+ assert.throws(()=>parseDesktopLink('agla://matrices/eigen?v=1&a=1&b=2'));
+ assert.throws(()=>parseDesktopLink('agla://systems/discuss?v=1&paramEquations=x%3D1'));
+});
+test('campos opcionais são aceitos só onde o contrato os declara',()=>{
+ const base='agla://constraints/expressionDeterminant?v=1&exprOrder=3&exprDetA=2&exprDet=det(2A)';
+ assert.deepEqual({...parseDesktopLink(base).inputs},{exprOrder:'3',exprDetA:'2',exprDet:'det(2A)'});
+ const full=parseDesktopLink(base+'&exprDetB=5&exprSymmetric=1');
+ assert.equal(full.inputs.exprDetB,'5');
+ const link={version:1,mode:'constraints',operation:'expressionDeterminant',inputs:{exprOrder:'3',exprDetA:'2',exprDetC:'-1',exprDet:'det(A*C)'},autoRun:true};
+ assert.deepEqual({...parseWebFragment(new URL(serializeDeepLink(link,'https://example.org/')).hash).inputs},link.inputs);
+ assert.throws(()=>parseDesktopLink(base+'&exprDetD=1'));
+ assert.throws(()=>parseDesktopLink('agla://constraints/expressionDeterminant?v=1&exprOrder=3&exprDetB=5&exprDet=det(B)'));
+ assert.throws(()=>parseDesktopLink('agla://matrices/inv?v=1&a=1&exprDetB=1'));
+});

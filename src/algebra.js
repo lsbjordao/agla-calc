@@ -143,6 +143,33 @@ function call(name,args,steps){
   }
   result.label=`${name}(${label})`;return result;
  }
+ if(['cross','vetorial','dot','escalar'].includes(key)){
+  if(args.length!==2||args.some(x=>x.kind!=='matrix'))fail(`${name} exige dois vetores (matrizes 1×n ou n×1).`);
+  const flat=x=>{const [m,n]=[x.value.length,x.value[0].length];if(m!==1&&n!==1)fail(`${name} exige vetores: matrizes com uma linha ou uma coluna.`);return {values:x.value.flat(),exact:x.exact?x.exact.flat():null,column:n===1&&m>1};};
+  const u=flat(args[0]),v=flat(args[1]);
+  if(u.values.length!==v.values.length)fail('Os vetores precisam ter a mesma dimensão.');
+  const label=`${name}(${args.map(x=>x.label||describe(x)).join(', ')})`;
+  if(key==='dot'||key==='escalar'){
+   const ex=u.exact&&v.exact?attempt(()=>u.exact.reduce((s,x,i)=>s.add(x.mul(v.exact[i])),ZERO)):null;
+   const result=scalar(ex?0:M.dot(u.values,v.values),ex,label);steps.push(`${label} = ${describe(result)}: soma dos produtos das componentes.`);return result;
+  }
+  if(u.values.length!==3)fail('O produto vetorial exige vetores de ℝ³.');
+  const ex=u.exact&&v.exact?attempt(()=>{const [a,b,c]=u.exact,[d,e,f]=v.exact;return [b.mul(f).sub(c.mul(e)),c.mul(d).sub(a.mul(f)),a.mul(e).sub(b.mul(d))];}):null;
+  const values=ex?null:M.cross(u.values,v.values),shape=w=>u.column?w.map(x=>[x]):[w];
+  const result=matrix(ex?null:shape(values),ex?shape(ex):null,label);
+  steps.push(`${label} = (u₂v₃ − u₃v₂, u₃v₁ − u₁v₃, u₁v₂ − u₂v₁) = ${describe(result)}.`);
+  return result;
+ }
+ if(['adj','adjunta','adjugate'].includes(key)){
+  if(args.length!==1||args[0].kind!=='matrix')fail(`${name} exige uma matriz.`);
+  const a=args[0],n=requireSquare(a),label=`${name}(${a.label||'matriz'})`;
+  const minor=(A,i,j)=>A.filter((_,r)=>r!==i).map(row=>row.filter((_,c)=>c!==j));
+  const ex=a.exact&&n<=8?attempt(()=>n===1?[[ONE]]:a.exact.map((_,i)=>a.exact.map((__,j)=>{const d=determinantExact(minor(a.exact,j,i));return (i+j)%2?d.neg():d;}))):null;
+  const numeric=()=>n===1?[[1]]:a.value.map((_,i)=>a.value.map((__,j)=>((i+j)%2?-1:1)*M.det(minor(a.value,j,i))));
+  const result=matrix(ex?null:numeric(),ex,label);
+  steps.push(`${label} = transposta da matriz dos cofatores Cᵢⱼ = (−1)^(i+j)·det(Mᵢⱼ) = ${describe(result)}. Vale A·adj(A) = det(A)·I.`);
+  return result;
+ }
  if(['rank','posto','nullity','nulidade'].includes(key)){
   if(args.length!==1||args[0].kind!=='matrix')fail(`${name} exige uma matriz.`);
   const a=args[0],label=a.label||'matriz',r=rankNullityOf(a),isRank=key==='rank'||key==='posto',v=isRank?r.rank:r.nullity;
@@ -332,3 +359,14 @@ function rankNullityOf(a){
   basis:basis.map(v=>({text:'('+v.map(M.fmt).join(', ')+')',value:v})),
   stages:[{description:'Matriz A inicial (aproximação numérica)',matrix:a.value.map(row=>row.map(M.fmt))},...g.steps.map(description=>({description})),{description:'Forma escalonada reduzida (aproximação numérica)',matrix:R.map(row=>row.map(M.fmt))}]});
 }
+
+/** Matriz tipada (valores e forma exata, se houver) a partir do texto do formulário. */
+export function exactEntity(raw){return parseMatrixEntity(raw);}
+/** Base do núcleo de uma matriz exata, lida da forma escalonada reduzida. */
+export function exactNullSpace(E){
+ const n=E[0].length,r=reduceExact(E,n,''),pivotCols=r.pivots.map(p=>p.col);
+ return Array.from({length:n},(_,i)=>i).filter(i=>!pivotCols.includes(i)).map(col=>{const v=Array(n).fill(ZERO);v[col]=ONE;for(const p of r.pivots)v[p.col]=r.matrix[p.row][col].neg();return v;});
+}
+/** Forma escalonada reduzida exata, com as etapas do Gauss–Jordan. */
+export function exactReduce(E,cols,initial){return reduceExact(E,cols??E[0].length,initial??'Matriz inicial');}
+export {inverseExact as exactInverse,determinantExact as exactDeterminant,exactProduct};
