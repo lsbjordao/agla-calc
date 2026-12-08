@@ -166,3 +166,18 @@ test('rank() e nullity() nas expressões matriciais',async()=>{
  assert.equal(evaluateAlgebra('nulidade(A)',ctx).exactText,'1');
  assert.throws(()=>evaluateAlgebra('nullity(2)'),/exige uma matriz/);
 });
+test('seno, cosseno e tangente de múltiplos de π/12 são exatos, inclusive em matrizes',async()=>{
+ const {evaluateAlgebra}=await import('../src/algebra.js');
+ const {eigenAnalysis}=await import('../src/spectral.js');
+ const ex=e=>evaluateAlgebra(e).exactText;
+ assert.equal(ex('cos(pi/6)'),'√3/2');
+ assert.equal(ex('sin(5*pi/12)'),'(√2 + √6)/4');
+ assert.equal(ex('tan(pi/12)'),'2 - √3');
+ assert.equal(ex('cos(-2pi/3)'),'-1/2');
+ assert.equal(ex('cos(pi/6)^2+sin(pi/6)^2'),'1');
+ assert.equal(evaluateAlgebra('sin(pi/5)').exactText,null);
+ assert.equal(evaluateAlgebra('sin(1)').exactText,null);
+ assert.throws(()=>evaluateAlgebra('tan(pi/2)'),/Tangente indefinida/);
+ assert.deepEqual(evaluateAlgebra('A*transpose(A)',{A:'cos(pi/6), -sin(pi/6); sin(pi/6), cos(pi/6)'}).value,[[1,0],[0,1]]);
+ assert.match(JSON.stringify(eigenAnalysis('cos(pi/3), sin(pi/3); sin(pi/3), -cos(pi/3)').value),/λ = -1 .*λ = 1/);
+});

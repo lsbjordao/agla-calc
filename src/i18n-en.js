@@ -126,7 +126,7 @@ export const EN={
  "Vetor w":"Vector w",
  "Usado no produto misto":"Used in the scalar triple product",
  "Matriz A":"Matrix A",
- "Uma linha por ponto e vírgula; células aceitam frações e raízes":"One row per semicolon; cells accept fractions and roots",
+ "Uma linha por ponto e vírgula; células aceitam frações, raízes e ângulos notáveis, como cos(pi/6)":"One row per semicolon; cells accept fractions, roots and special angles such as cos(pi/6)",
  "Matriz B":"Matrix B",
  "Necessária somente quando usada na operação":"Needed only when used by the operation",
  "Matriz C":"Matrix C",
@@ -1353,7 +1353,7 @@ export const EN={
  "A não é diagonalizável: faltam autovetores independentes em {0}.":"A is not diagonalizable: independent eigenvectors are missing for {0}.",
  "Falha interna na verificação de P⁻¹AP = D.":"Internal error checking P⁻¹AP = D.",
  "Falha interna na verificação de QᵀAQ = D.":"Internal error checking QᵀAQ = D.",
- "Use números, frações ou raízes (sem π, e ou funções trigonométricas) para o cálculo exato.":"Use numbers, fractions or roots (no π, e or trigonometric functions) for the exact calculation.",
+ "Use números, frações, raízes ou seno, cosseno e tangente de múltiplos de π/12, como cos(pi/6), para o cálculo exato.":"Use numbers, fractions, roots, or sine, cosine and tangent of multiples of π/12 such as cos(pi/6), for the exact calculation.",
  "Este cálculo exato aceita matrizes de até 8×8.":"This exact calculation accepts matrices up to 8×8.",
  "A diagonalização ortogonal exige uma matriz simétrica (Aᵀ = A).":"Orthogonal diagonalization requires a symmetric matrix (Aᵀ = A).",
  "Informe b como um vetor (uma linha ou uma coluna).":"Enter b as a vector (one row or one column).",
@@ -1391,5 +1391,6 @@ export const EN={
  "{0} exige vetores: matrizes com uma linha ou uma coluna.":"{0} requires vectors: matrices with one row or one column.",
  "O produto vetorial exige vetores de ℝ³.":"The cross product requires vectors in ℝ³.",
  "{0} = {1}: soma dos produtos das componentes.":"{0} = {1}: sum of the products of the components.",
- "{0} = transposta da matriz dos cofatores Cᵢⱼ = (−1)^(i+j)·det(Mᵢⱼ) = {1}. Vale A·adj(A) = det(A)·I.":"{0} = transpose of the cofactor matrix Cᵢⱼ = (−1)^(i+j)·det(Mᵢⱼ) = {1}. A·adj(A) = det(A)·I holds."
+ "{0} = transposta da matriz dos cofatores Cᵢⱼ = (−1)^(i+j)·det(Mᵢⱼ) = {1}. Vale A·adj(A) = det(A)·I.":"{0} = transpose of the cofactor matrix Cᵢⱼ = (−1)^(i+j)·det(Mᵢⱼ) = {1}. A·adj(A) = det(A)·I holds.",
+ "Tangente indefinida: cos = 0 neste ângulo.":"Undefined tangent: cos = 0 at this angle."
 };

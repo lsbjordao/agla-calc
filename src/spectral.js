@@ -30,7 +30,7 @@ const equalMatrix=(A,B)=>A.every((row,i)=>row.every((x,j)=>x.sub(B[i][j]).isZero
 
 function exactMatrix(raw,{square=false}={}){
  const entity=exactEntity(raw);
- if(!entity.exact)fail('Use números, frações ou raízes (sem π, e ou funções trigonométricas) para o cálculo exato.');
+ if(!entity.exact)fail('Use números, frações, raízes ou seno, cosseno e tangente de múltiplos de π/12, como cos(pi/6), para o cálculo exato.');
  const m=entity.exact.length,n=entity.exact[0].length;
  if(Math.max(m,n)>8)fail('Este cálculo exato aceita matrizes de até 8×8.');
  if(square&&m!==n)fail('Esta operação exige uma matriz quadrada.');

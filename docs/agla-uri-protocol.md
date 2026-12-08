@@ -73,8 +73,9 @@ usam os identificadores internos, como `metricType=ellipse`.
 ### Autovalores, diagonalização e ortogonalidade
 
 Os modos abaixo usam aritmética exata (racionais e raízes quadradas) para
-matrizes de até 8×8 com entradas numéricas, frações ou raízes; π, e e funções
-trigonométricas são recusados.
+matrizes de até 8×8 com entradas numéricas, frações, raízes ou seno, cosseno e
+tangente de múltiplos de π/12 (por exemplo `cos(pi/6)` = √3/2, `tan(pi/12)` = 2 − √3);
+outros usos de π, e ou de funções trigonométricas são recusados.
 
 - `matrices/eigen`: polinômio característico p(λ) = det(A − λI), autovalores
   reais com multiplicidades algébrica e geométrica, base de cada autoespaço e

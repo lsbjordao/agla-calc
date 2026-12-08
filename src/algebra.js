@@ -77,6 +77,8 @@ function binary(op,a,b,steps){
   const ex=a.exact&&b.exact&&(op!=='^'||integerExponent)?attempt(()=>({'+':()=>a.exact.add(b.exact),'-':()=>a.exact.sub(b.exact),'*':()=>a.exact.mul(b.exact),'/':()=>a.exact.div(b.exact),'^':()=>a.exact.pow(b.value)})[op]()):null;
   const value=ex?ex.toNumber():({'+':()=>a.value+b.value,'-':()=>a.value-b.value,'*':()=>a.value*b.value,'/':()=>{if(b.value===0)fail('Divisão por zero.');return a.value/b.value;},'^':()=>a.value**b.value})[op]();
   result=scalar(value,ex);
+  // Múltiplos racionais de π (pi, pi/6, -5*pi/12…), para seno, cosseno e tangente exatos.
+  if(!ex){const rat=x=>x.exact&&x.exact.rational()!==null;const k=attempt(()=>op==='*'&&a.pi&&rat(b)?a.pi.mul(b.exact):op==='*'&&b.pi&&rat(a)?b.pi.mul(a.exact):op==='/'&&a.pi&&rat(b)&&!b.exact.isZero()?a.pi.div(b.exact):op==='+'&&a.pi&&b.pi?a.pi.add(b.pi):op==='-'&&a.pi&&b.pi?a.pi.sub(b.pi):null);if(k)result.pi=k;}
   if(op==='/'&&ex&&b.exact&&[...b.exact.terms.keys()].some(n=>n>1)){
    let numerator=a.exact,denominator=b.exact;
    if([...denominator.terms.values()].every(c=>c.n<0n)){numerator=numerator.neg();denominator=denominator.neg();}
@@ -123,6 +125,25 @@ function binary(op,a,b,steps){
  return result;
 }
 
+// sin, cos e tan exatos para múltiplos de π/12 (ângulos notáveis): só frações e raízes quadradas.
+const SQ=n=>Exact.sqrt(Exact.rational(BigInt(n)));
+const SIN_TWELFTHS=[ZERO,SQ(6).sub(SQ(2)).div(Exact.rational(4n)),Exact.rational(1n,2n),SQ(2).div(Exact.rational(2n)),SQ(3).div(Exact.rational(2n)),SQ(6).add(SQ(2)).div(Exact.rational(4n)),ONE];
+function sinTwelfths(k){
+ k=((k%24)+24)%24;
+ const base=k<=6?k:k<=12?12-k:k<=18?k-12:24-k;
+ return k>12?SIN_TWELFTHS[base].neg():SIN_TWELFTHS[base];
+}
+function trigExact(key,arg){
+ const coefficient=arg.pi?arg.pi.rational():arg.exact?.isZero()?{n:0n,d:1n}:null;
+ if(!coefficient||(12n*coefficient.n)%coefficient.d!==0n)return null;
+ const k=Number(12n*coefficient.n/coefficient.d);
+ if(!Number.isSafeInteger(k))return null;
+ const sin=sinTwelfths(k),cos=sinTwelfths(k+6);
+ if(key==='sin')return sin;
+ if(key==='cos')return cos;
+ if(cos.isZero())fail('Tangente indefinida: cos = 0 neste ângulo.');
+ return attempt(()=>sin.div(cos));
+}
 function call(name,args,steps){
  const key=name.toLowerCase();
  if(['det','inv','transpose','transposta','tr','trace'].includes(key)){
@@ -185,6 +206,7 @@ function call(name,args,steps){
  if(key==='pow')return binary('^',args[0],args[1],steps);
  let ex=null;
  if(args[0].exact&&key==='sqrt')ex=attempt(()=>Exact.sqrt(args[0].exact));
+ if(['sin','cos','tan'].includes(key))ex=trigExact(key,args[0]);
  if(args[0].exact&&key==='abs')ex=attempt(()=>args[0].exact.sign()<0?args[0].exact.neg():args[0].exact);
  return scalar(ex?0:functions[key](...args.map(x=>x.value)),ex,`${name}(${args.map(x=>x.label||describe(x)).join(',')})`);
 }
@@ -211,7 +233,7 @@ function parseEntity(text,context={},steps=[]){
     if(peek()!==')'){args.push(calc(0));while(peek()===','){pop();args.push(calc(0));}}
     if(pop()!==')')fail('Falta fechar parênteses.');return call(token,args,steps);
    }
-   if(token==='pi')return scalar(Math.PI,null,'pi');
+   if(token==='pi'){const value=scalar(Math.PI,null,'pi');value.pi=ONE;return value;}
    if(token==='e')return scalar(Math.E,null,'e');
    if(!Object.hasOwn(context,token))fail(`Informe a matriz ou o valor ${token}.`);
    if(!cache.has(token)){
