@@ -53,6 +53,7 @@ Não há backend nem retorno de resultados ao documento.
 | spatial | planeRelation | plane, plane2 |
 | spatial | lineAnalysis | lineR, lineS, intersectionExpression |
 | graph3d | plane | a, b, c |
+| scientific | evaluate | expression |
 
 As matrizes usam linhas separadas por `;` e células por `,`; vetores usam
 componentes separadas por vírgula. Use `URLSearchParams`: `+` literal deve
@@ -97,6 +98,15 @@ trigonométricas são recusados.
 O campo `expression` de `matrices/expression` aceita também `cross(u,v)` (ou
 `vetorial`), `dot(u,v)` (ou `escalar`) e `adj(A)` (ou `adjunta`), além de
 `rank(...)` e `nullity(...)`.
+
+### Calculadora científica
+
+`scientific/evaluate` abre a calculadora científica com `expression` no visor e,
+com `run=1`, calcula. Aceita números, frações, `sqrt`, potências, `pi`, `e` e as
+funções da calculadora (`sin`, `cos`, `tan`, `acos`, `ln`, `abs`…); o resultado
+mostra a forma exata quando ela existe (por exemplo, `(1 + 6√2)/3`). Expressões
+com letras, `ans` ou divisão por zero são recusadas. Exemplo:
+`agla://scientific/evaluate?v=1&expression=sqrt(8)%2B1%2F3&run=1`.
 
 ## Piloto Quarto
 

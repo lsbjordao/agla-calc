@@ -95,3 +95,11 @@ test('campos opcionais são aceitos só onde o contrato os declara',()=>{
  assert.throws(()=>parseDesktopLink('agla://constraints/expressionDeterminant?v=1&exprOrder=3&exprDetB=5&exprDet=det(B)'));
  assert.throws(()=>parseDesktopLink('agla://matrices/inv?v=1&a=1&exprDetB=1'));
 });
+test('calculadora científica recebe uma expressão escalar',()=>{
+ const parsed=parseDesktopLink('agla://scientific/evaluate?v=1&expression=sqrt(8)%2B1%2F3&run=1');
+ assert.deepEqual({...parsed.inputs},{expression:'sqrt(8)+1/3'});
+ assert.equal(parsed.autoRun,true);
+ assert.throws(()=>parseDesktopLink('agla://scientific/evaluate?v=1'));
+ assert.throws(()=>parseDesktopLink('agla://scientific/evaluate?v=1&expression=1&a=2'));
+ assert.throws(()=>parseDesktopLink('agla://standard/evaluate?v=1&expression=1'));
+});

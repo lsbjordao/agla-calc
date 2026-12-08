@@ -357,6 +357,7 @@ let edited=Boolean(restored);
 document.addEventListener('input',event=>{if(event.isTrusted)edited=true;});
 document.addEventListener('click',event=>{if(event.isTrusted&&event.target.closest('#keypad, #scientific-tools, #calc-utility, #example-button, #clear-inputs, #result-reuse, #analysis-example, #analysis-add'))edited=true;});
 function applyDeepLink(link,initial=false){
+ if(link.mode==='scientific')return applyScalarLink(link,initial);
  try{
   if(link.mode==='matrices'&&link.operation==='expression'){
    // All three matrices are required in this URI contract. The existing
@@ -448,6 +449,20 @@ function applyDeepLink(link,initial=false){
  setMode(link.mode,{calculateOnOpen:false});resetResult();
  waitingForDeepLinkCalculation=true;
  if(link.autoRun)calculate(false);
+ edited=false;
+ return true;
+}
+// scientific/evaluate: preenche o visor da calculadora científica e, com run=1, calcula.
+function applyScalarLink(link,initial){
+ const expression=link.inputs.expression.trim();
+ try{
+  if(link.operation!=='evaluate'||/\bans\b/.test(expression))throw new Error('operation');
+  if(typeof evaluateAlgebra(expression.replace(/(\d),(\d)/g,'$1.$2')).value!=='number')throw new Error('scalar');
+ }catch{toast('Link de cálculo inválido ou não suportado.');return false;}
+ if(edited&&!initial&&!window.confirm(tr('Abrir o link e substituir os dados atuais?')))return false;
+ setMode('scientific');
+ state.expression=expression;state.calcError='';updateDisplay();
+ if(link.autoRun)computeScalar();
  edited=false;
  return true;
 }

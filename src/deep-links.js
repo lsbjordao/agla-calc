@@ -21,7 +21,9 @@ export const DEEP_LINK_OPERATIONS={
   planeRelation:['plane','plane2'],
   lineAnalysis:['lineR','lineS','intersectionExpression']
  },
- graph3d:{plane:['a','b','c']}
+ graph3d:{plane:['a','b','c']},
+ // Calculadora científica: uma expressão escalar (números, frações, raízes, π, funções).
+ scientific:{evaluate:['expression']}
 };
 
 // Campos que podem ser omitidos (quando presentes, seguem as mesmas regras dos obrigatórios).
