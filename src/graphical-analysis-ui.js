@@ -1,8 +1,9 @@
 import {drawPlot} from './plot.js';
 import {GaalError} from './math.js';
-import {tr,isEnglish} from './i18n.js';
+import {tr} from './i18n.js';
 import {THEME_EVENT} from './theme.js';
 import {parseGraphExpression,evaluateGraphObject,intersectLineConic,intersectLines,intersectCircles,pointLineDistance} from './graphical-analysis.js';
+import {formatGraphProperty} from './result-presentation.js';
 
 const colors=['#0067c0','#c13b45','#13835e','#9254ad','#bf6b00','#007d87'];
 const examples={
@@ -16,9 +17,7 @@ const defaultState=()=>({expressions:[{id:1,source:'y=x^2',color:colors[0],visib
 const byId=id=>document.getElementById(id);
 const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};
 const format=n=>Number(n.toPrecision(8)).toString();
-// Nomes das propriedades das cônicas (chaves de analyzeConic) na interface em inglês.
-const propertyNames={tipo:'type',orientacao:'orientation',centro:'center',raio:'radius',excentricidade:'eccentricity',vertice:'vertex',foco:'focus',diretriz:'directrix',parametro:'parameter',distanciaFocal:'focal distance',eixo:'axis',sentidoAbertura:'opening direction',semieixoMaior:'semi-major axis',semieixoMenor:'semi-minor axis',semidistanciaFocal:'semi-focal distance',vertices:'vertices',covertices:'co-vertices',focos:'foci',diretrizes:'directrices',eixoMaior:'major axis direction',semieixoReal:'semi-transverse axis',semieixoImaginario:'semi-conjugate axis',assintotas:'asymptotes',eixoReal:'transverse axis direction',retas:'lines',diâmetro:'diameter',área:'area',comprimento:'circumference'};
-const propertyName=name=>isEnglish?propertyNames[name]??name:name;
+const propertyNames={tipo:'Tipo',orientacao:'Orientação',centro:'Centro',raio:'Raio',excentricidade:'Excentricidade',vertice:'Vértice',foco:'Foco',diretriz:'Diretriz',parametro:'Parâmetro',distanciaFocal:'Distância focal',eixo:'Eixo',sentidoAbertura:'Sentido de abertura',semieixoMaior:'Semieixo maior',semieixoMenor:'Semieixo menor',semidistanciaFocal:'Semidistância focal',vertices:'Vértices',covertices:'Covértices',focos:'Focos',diretrizes:'Diretrizes',eixoMaior:'Direção do eixo maior',semieixoReal:'Semieixo real',semieixoImaginario:'Semieixo imaginário',assintotas:'Assíntotas',eixoReal:'Direção do eixo real',retas:'Retas',diâmetro:'Diâmetro',área:'Área',comprimento:'Comprimento'};
 const limits=viewport=>({xmin:viewport.x-viewport.span,xmax:viewport.x+viewport.span,ymin:viewport.y-viewport.span*360/640,ymax:viewport.y+viewport.span*360/640});
 
 function restore(){
@@ -186,7 +185,11 @@ export function mountGraphicalAnalysis({openConic}={}){
      if(open){open.hidden=false;open.disabled=!openConic;}
      if(toggles)toggles.hidden=false;
      const extra=obj.classification==='circle'?{diâmetro:2*obj.properties.raio,área:Math.PI*obj.properties.raio**2,comprimento:2*Math.PI*obj.properties.raio}:{};
-     properties.textContent=Object.entries({...obj.properties,...extra}).map(([name,value])=>`${propertyName(name)}: ${Array.isArray(value)?JSON.stringify(value):typeof value==='object'?JSON.stringify(value):tr(value)}`).join('\n');
+     const list=element('dl','analysis-property-list');
+     for(const [name,value] of Object.entries({...obj.properties,...extra})){
+      list.append(element('dt','',tr(propertyNames[name]??name)),element('dd','',tr(formatGraphProperty(value,name))));
+     }
+     properties.replaceChildren(list);
     }else if(properties&&(obj.type==='line'||obj.type==='point')){
      properties.parentElement.hidden=false;
      if(open)open.hidden=true;

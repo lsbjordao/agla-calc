@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formatLineEquation,presentLineResult} from '../src/result-presentation.js';
+import {formatLineEquation,presentLineResult,formatGraphProperty} from '../src/result-presentation.js';
 import {conicFromEquation} from '../src/study.js';
 import {equationPolynomial} from '../src/polynomial.js';
 import {GaalError} from '../src/math.js';
@@ -51,4 +51,15 @@ test('coordenadas e demais objetos não são convertidos em retas',()=>{
 
 test('coeficientes de reta inválidos não produzem equações enganosas',()=>{
  for(const line of [{a:0,b:0,c:1},{a:NaN,b:1,c:0},{a:1,b:0,c:Infinity}])assert.throws(()=>formatLineEquation(line),GaalError);
+});
+
+test('propriedades gráficas apresentam coordenadas e retas sem ruído numérico',()=>{
+ const values=conicFromEquation('(x-3)^2/16-(y+1)^2/9=1').value;
+ assert.equal(formatGraphProperty(values.centro,'centro'),'(3, -1)');
+ assert.equal(formatGraphProperty(values.vertices,'vertices'),'(-1, -1)\n(7, -1)');
+ assert.equal(formatGraphProperty(values.diretrizes,'diretrizes'),'x = -0.2\nx = 6.2');
+ assert.deepEqual(presentLineResult(values.assintotas,'assintotas'),['3x - 4y - 13 = 0','3x + 4y - 5 = 0']);
+ assert.equal(formatGraphProperty(values.assintotas,'assintotas'),'3x - 4y - 13 = 0\n(a = 3, b = -4, c = -13)\n\n3x + 4y - 5 = 0\n(a = 3, b = 4, c = -5)');
+ assert.equal(formatGraphProperty([{a:-2,b:3,c:4}],'assintotas'),'-2x + 3y + 4 = 0\n(a = -2, b = 3, c = 4)');
+ assert.equal(formatGraphProperty(0.20000000000000018,'raio'),'0.2');
 });

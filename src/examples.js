@@ -29,7 +29,11 @@ export const OPERATION_EXAMPLES={
   matsub:{a:'5, 3; 2, 1',b:'1, 1; 1, 1'},
   transpose:{a:'1, 2, 3; 4, 5, 6'},
   trace:{a:'3, 1, 0; 2, 4, 1; 0, 5, 2'},
-  eigen:{a:'4, 1; 2, 3'},
+  eigen:{a:'2, 1, 1; 1, 2, 1; 1, 1, 2'},
+  diagonalize:{a:'4, 1; 2, 3'},
+  orthDiagonalize:{a:'3, 1; 1, 3'},
+  gramSchmidt:{a:'1, 1, 0; 1, 0, 1; 0, 1, 1'},
+  projection:{a:'0, 2, 0; 1, -1, 1',b:'1, 2, 0'},
   lu:{a:'2, 1, 1; 4, 3, 3; 8, 7, 9'},
   qr:{a:'1, 1; 1, -1; 0, 1'},
   svd:{a:'3, 0; 4, 5'},
@@ -44,7 +48,8 @@ export const OPERATION_EXAMPLES={
   cramer:{equations:'2x+y-z=1\nx-y+2z=5\n3x+2y+z=10'},
   rrefsys:{a:'1, 1, 1; 0, 2, 5; 2, 5, -1',b:'6, -4, 27'},
   lstsq:{a:'1, 0; 1, 1; 1, 2',b:'1, 2, 2'},
-  rankcoef:{a:'1, 2, 3; 2, 4, 6; 0, 1, 1'}
+  rankcoef:{a:'1, 2, 3; 2, 4, 6; 0, 1, 1'},
+  consistency:{a:'1, -3; 3, 1; 1, 7; 2, 4'}
  },
  geometry:{
   distance:{a:'0, 0',b:'3, 4'},
@@ -88,6 +93,7 @@ export const OPERATION_EXAMPLES={
  },
  constraints:{
   complete:{a:'2,x,0;3,1,y;0,4,5',propertyA:'symmetric',b:'1,2,3;a,4,5;b,c,6',propertyB:'upper',expression:'A*B'},
+  matrixConditions:{conditionA:'a,0;2,b',conditionPropertyA:'lower',conditionB:'-A',conditionPropertyB:'none',matrixEquations:'trace(A)=12\nA[1,1]=3*A[2,2]',conditionExpression:'B[1,1]+B[2,2]'},
   dimensions:{nRows:'4',nCols:'3',pCols:'5'},
   productDimensions:{aRows:'4',aCols:'2',bRows:'2',bCols:'3'},
   determinant:{detMatrix:'k, 1; 4, k',detSymbol:'k',detTarget:'0'},
@@ -105,6 +111,7 @@ export const OPERATION_EXAMPLES={
  },
  spatial:{
   lineEquation:{lineEquation:'(x+2)/3 = (y-1)/(-2) = z/5'},
+  lineAnalysis:{lineR:'(t,0,0)',lineS:'(2,t,0)',intersectionExpression:'x+y+z'},
   intersect:{point:'1,0,2',direction:'1,1,1',plane:'1,1,1,-9'},
   distancePlane:{point:'1,2,3',plane:'0,0,1,0'},
   distanceLine:{point:'0,0,3',point2:'0,0,0',direction:'1,0,0'},

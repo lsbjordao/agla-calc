@@ -2,6 +2,7 @@
 import {analyzeConic,equilateralConic} from './conics.js';
 import {completeSquare} from './completing-square.js';
 import {conicMetricRelations,conicMetricInputKeys} from './conic-metrics.js';
+import {solveMatrixConditions} from './matrix-conditions.js';
 import * as S from './spatial.js';
 import {equationPolynomial} from './polynomial.js';
 import {completeMatrices,solveVectorParameter,solveNormParameter,solveTangentParameter,directedCombination,solveDeterminantParameter,relateDeterminants} from './parameters.js';
@@ -85,6 +86,12 @@ export const STUDY_MODES={
   b:field('Matriz B com incógnitas','2,1,2;d,1,1;e,f,1','As incógnitas podem ser determinadas pelas condições das duas matrizes.',true),
   propertyB:choice('Condição de B','upper',properties),
   expression:field('Expressão a calcular','2*transpose(A+B)','Ex.: 2*transpose(A+B), det(A) ou A*B.',true),
+  conditionA:field('Matriz A','a, 0; 2, b','Use letras para as incógnitas e ; entre linhas. Cada célula pode conter uma expressão linear, como 2a+1 ou 1-3*2.',true),
+  conditionPropertyA:choice('Propriedade de A','lower',properties),
+  conditionB:field('Matriz B (opcional)','-A','Digite uma matriz por linhas ou derive B de A: -A, 2*A, transpose(A), (3/2)*transpose(A). Deixe vazio se não usar B.',true),
+  conditionPropertyB:choice('Propriedade de B','none',properties),
+  matrixEquations:field('Condições adicionais','trace(A)=9\nA[1,1]=2*A[2,2]','Uma equação por linha. Use traços, elementos A[linha,coluna]/B[linha,coluna] ou as letras das células. trace(A) e tr(A) são equivalentes. As condições devem ser lineares.',true),
+  conditionExpression:field('Expressão a calcular (opcional)','B[1,1]+B[2,2]','Ex.: B[1,3]+B[2,2]+B[3,1], a+b, det(A) ou A+B. Índices começam em 1. Vazio mostra A.',true),
   nRows:field('Linhas de N','3'),nCols:field('Colunas de N','2'),pCols:field('Colunas de Pᵀ','7','Considera P = M Nᵀ.'),
   aRows:field('Linhas de A','2','Inteiro positivo; não é necessário preencher a matriz.'),
   aCols:field('Colunas de A','3'),
@@ -104,6 +111,7 @@ export const STUDY_MODES={
   exprDet:field('Expressão','2*transpose(A)*B','Use A, B, C, I (identidade), números, +, −, *, /, ^, transpose(), inv(). Aceita também Aᵀ, A^T, A^-1 e det(...). Somas são simplificadas antes do determinante.',true)
  },operations:[
   operation('complete','Determinar letras e calcular',['a','propertyA','b','propertyB','expression'],r=>completeMatrices(r.a,r.propertyA,r.b,r.propertyB,r.expression)),
+  operation('matrixConditions','Traço e relações entre elementos',['conditionA','conditionPropertyA','conditionB','conditionPropertyB','matrixEquations','conditionExpression'],r=>solveMatrixConditions({a:r.conditionA,propertyA:r.conditionPropertyA,b:r.conditionB,propertyB:r.conditionPropertyB,conditions:r.matrixEquations,expression:r.conditionExpression})),
   operation('productDimensions','Dimensões de um produto',['aRows','aCols','bRows','bCols'],r=>productDimensions(r.aRows,r.aCols,r.bRows,r.bCols)),
   operation('dimensions','Dimensões de M em M Nᵀ',['nRows','nCols','pCols'],r=>inferProductDimensions(r.nRows,r.nCols,r.pCols)),
   operation('determinant','Parâmetro pelo determinante',['detMatrix','detSymbol','detTarget'],r=>solveDeterminantParameter(r.detMatrix,r.detSymbol,r.detTarget)),
@@ -133,6 +141,9 @@ export const STUDY_MODES={
  ]},
  spatial:{title:'Retas e planos',tag:'Interseções, distâncias e posições',fields:{
   lineEquation:field('Equação da reta','(x-1)/2 = (y+3)/(-1) = z/4','Simétrica: (x-1)/2 = (y+3)/(-1) = z/4. Paramétrica: (t, t, 0) ou x=1+2t; y=-3-t; z=4t. Use t como parâmetro e ponto para decimais.',true),
+  lineR:field('Equação da reta r','(t, t)','Simétrica: (x-4)/2 = y/2 = (z+5). Paramétrica: (t,t) ou x=2t; y=1-t; z=-2-2t. Use t, λ ou lambda.',true),
+  lineS:field('Equação da reta s','(1, 2t)','Use a mesma dimensão de r (2D ou 3D). O parâmetro de cada reta é independente, mesmo quando ambos são escritos como t.',true),
+  intersectionExpression:field('Expressão no ponto de interseção (opcional)','x+y','Ex.: 3x+3y+3z, x+y ou x*y. Use x/y em 2D e x/y/z em 3D. Aceita polinômios de grau até 4; só é avaliada quando há um único ponto comum.',true),
   point:field('Ponto P / ponto da reta','1,2,5','Coordenadas x,y ou x,y,z, conforme a operação.',true),
   point2:field('Ponto Q / ponto da segunda reta','0,0,1', '',true),
   direction:field('Vetor diretor da reta r','1,-2,-3','Na forma P + t·v, informe v aqui.',true),
@@ -146,6 +157,7 @@ export const STUDY_MODES={
   unknownExpression:field('Calcular com as incógnitas (opcional)','a+b+t+p','Ex.: a+b+t+p ou a*b.')
  },operations:[
   operation('lineEquation','Ponto e vetor diretor pela equação da reta',['lineEquation'],r=>S.lineFromEquation(r.lineEquation)),
+  operation('lineAnalysis','Analisar duas retas',['lineR','lineS','intersectionExpression'],r=>S.analyzeLinePair(r.lineR,r.lineS,r.intersectionExpression)),
   operation('intersect','Interseção reta–plano',['point','direction','plane'],r=>S.intersectLinePlane(r.point,r.direction,r.plane)),
   operation('distancePlane','Distância ponto–plano',['point','plane'],r=>S.distancePointPlane(r.point,r.plane)),
   operation('distanceLine','Distância ponto–reta',['point','point2','direction'],r=>S.distancePointLine(r.point,r.point2,r.direction)),

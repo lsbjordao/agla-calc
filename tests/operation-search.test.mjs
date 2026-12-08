@@ -37,6 +37,16 @@ test('busca aceita termos em inglês e exibe nomes traduzidos',()=>{
  assert.equal(searchOperations(data,'norma')[0].modeName,'Vectors');
 });
 
+test('busca encontra as duas novas operações em português e inglês',()=>{
+ const data=index();
+ for(const [query,id] of [
+  ['traco relacoes elementos','constraints/matrixConditions'],
+  ['matrix trace conditions','constraints/matrixConditions'],
+  ['analisar duas retas','spatial/lineAnalysis'],
+  ['analyze two lines','spatial/lineAnalysis']
+ ])assert.ok(ids(searchOperations(data,query)).includes(id),query);
+});
+
 test('busca normaliza acentos, caixa e palavras de ligação',()=>{
  const results=searchOperations(index(),'  COMPLETAR o QUADRADO em CÔNICAS ');
  assert.equal(ids(results)[0],'conics/completeSquare');

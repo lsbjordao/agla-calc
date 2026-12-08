@@ -77,6 +77,8 @@ function binary(op,a,b,steps){
   const ex=a.exact&&b.exact&&(op!=='^'||integerExponent)?attempt(()=>({'+':()=>a.exact.add(b.exact),'-':()=>a.exact.sub(b.exact),'*':()=>a.exact.mul(b.exact),'/':()=>a.exact.div(b.exact),'^':()=>a.exact.pow(b.value)})[op]()):null;
   const value=ex?ex.toNumber():({'+':()=>a.value+b.value,'-':()=>a.value-b.value,'*':()=>a.value*b.value,'/':()=>{if(b.value===0)fail('Divisão por zero.');return a.value/b.value;},'^':()=>a.value**b.value})[op]();
   result=scalar(value,ex);
+  // Múltiplos racionais de π (pi, pi/6, -5*pi/12…), para seno, cosseno e tangente exatos.
+  if(!ex){const rat=x=>x.exact&&x.exact.rational()!==null;const k=attempt(()=>op==='*'&&a.pi&&rat(b)?a.pi.mul(b.exact):op==='*'&&b.pi&&rat(a)?b.pi.mul(a.exact):op==='/'&&a.pi&&rat(b)&&!b.exact.isZero()?a.pi.div(b.exact):op==='+'&&a.pi&&b.pi?a.pi.add(b.pi):op==='-'&&a.pi&&b.pi?a.pi.sub(b.pi):null);if(k)result.pi=k;}
   if(op==='/'&&ex&&b.exact&&[...b.exact.terms.keys()].some(n=>n>1)){
    let numerator=a.exact,denominator=b.exact;
    if([...denominator.terms.values()].every(c=>c.n<0n)){numerator=numerator.neg();denominator=denominator.neg();}
@@ -123,6 +125,25 @@ function binary(op,a,b,steps){
  return result;
 }
 
+// sin, cos e tan exatos para múltiplos de π/12 (ângulos notáveis): só frações e raízes quadradas.
+const SQ=n=>Exact.sqrt(Exact.rational(BigInt(n)));
+const SIN_TWELFTHS=[ZERO,SQ(6).sub(SQ(2)).div(Exact.rational(4n)),Exact.rational(1n,2n),SQ(2).div(Exact.rational(2n)),SQ(3).div(Exact.rational(2n)),SQ(6).add(SQ(2)).div(Exact.rational(4n)),ONE];
+function sinTwelfths(k){
+ k=((k%24)+24)%24;
+ const base=k<=6?k:k<=12?12-k:k<=18?k-12:24-k;
+ return k>12?SIN_TWELFTHS[base].neg():SIN_TWELFTHS[base];
+}
+function trigExact(key,arg){
+ const coefficient=arg.pi?arg.pi.rational():arg.exact?.isZero()?{n:0n,d:1n}:null;
+ if(!coefficient||(12n*coefficient.n)%coefficient.d!==0n)return null;
+ const k=Number(12n*coefficient.n/coefficient.d);
+ if(!Number.isSafeInteger(k))return null;
+ const sin=sinTwelfths(k),cos=sinTwelfths(k+6);
+ if(key==='sin')return sin;
+ if(key==='cos')return cos;
+ if(cos.isZero())fail('Tangente indefinida: cos = 0 neste ângulo.');
+ return attempt(()=>sin.div(cos));
+}
 function call(name,args,steps){
  const key=name.toLowerCase();
  if(['det','inv','transpose','transposta','tr','trace'].includes(key)){
@@ -143,6 +164,40 @@ function call(name,args,steps){
   }
   result.label=`${name}(${label})`;return result;
  }
+ if(['cross','vetorial','dot','escalar'].includes(key)){
+  if(args.length!==2||args.some(x=>x.kind!=='matrix'))fail(`${name} exige dois vetores (matrizes 1×n ou n×1).`);
+  const flat=x=>{const [m,n]=[x.value.length,x.value[0].length];if(m!==1&&n!==1)fail(`${name} exige vetores: matrizes com uma linha ou uma coluna.`);return {values:x.value.flat(),exact:x.exact?x.exact.flat():null,column:n===1&&m>1};};
+  const u=flat(args[0]),v=flat(args[1]);
+  if(u.values.length!==v.values.length)fail('Os vetores precisam ter a mesma dimensão.');
+  const label=`${name}(${args.map(x=>x.label||describe(x)).join(', ')})`;
+  if(key==='dot'||key==='escalar'){
+   const ex=u.exact&&v.exact?attempt(()=>u.exact.reduce((s,x,i)=>s.add(x.mul(v.exact[i])),ZERO)):null;
+   const result=scalar(ex?0:M.dot(u.values,v.values),ex,label);steps.push(`${label} = ${describe(result)}: soma dos produtos das componentes.`);return result;
+  }
+  if(u.values.length!==3)fail('O produto vetorial exige vetores de ℝ³.');
+  const ex=u.exact&&v.exact?attempt(()=>{const [a,b,c]=u.exact,[d,e,f]=v.exact;return [b.mul(f).sub(c.mul(e)),c.mul(d).sub(a.mul(f)),a.mul(e).sub(b.mul(d))];}):null;
+  const values=ex?null:M.cross(u.values,v.values),shape=w=>u.column?w.map(x=>[x]):[w];
+  const result=matrix(ex?null:shape(values),ex?shape(ex):null,label);
+  steps.push(`${label} = (u₂v₃ − u₃v₂, u₃v₁ − u₁v₃, u₁v₂ − u₂v₁) = ${describe(result)}.`);
+  return result;
+ }
+ if(['adj','adjunta','adjugate'].includes(key)){
+  if(args.length!==1||args[0].kind!=='matrix')fail(`${name} exige uma matriz.`);
+  const a=args[0],n=requireSquare(a),label=`${name}(${a.label||'matriz'})`;
+  const minor=(A,i,j)=>A.filter((_,r)=>r!==i).map(row=>row.filter((_,c)=>c!==j));
+  const ex=a.exact&&n<=8?attempt(()=>n===1?[[ONE]]:a.exact.map((_,i)=>a.exact.map((__,j)=>{const d=determinantExact(minor(a.exact,j,i));return (i+j)%2?d.neg():d;}))):null;
+  const numeric=()=>n===1?[[1]]:a.value.map((_,i)=>a.value.map((__,j)=>((i+j)%2?-1:1)*M.det(minor(a.value,j,i))));
+  const result=matrix(ex?null:numeric(),ex,label);
+  steps.push(`${label} = transposta da matriz dos cofatores Cᵢⱼ = (−1)^(i+j)·det(Mᵢⱼ) = ${describe(result)}. Vale A·adj(A) = det(A)·I.`);
+  return result;
+ }
+ if(['rank','posto','nullity','nulidade'].includes(key)){
+  if(args.length!==1||args[0].kind!=='matrix')fail(`${name} exige uma matriz.`);
+  const a=args[0],label=a.label||'matriz',r=rankNullityOf(a),isRank=key==='rank'||key==='posto',v=isRank?r.rank:r.nullity;
+  const result=scalar(v,Exact.rational(BigInt(v)),`${name}(${label})`);
+  steps.push(isRank?`${name}(${label}) = ${v}: número de pivôs na forma escalonada reduzida.`:`${name}(${label}) = ${r.cols} − ${r.rank} = ${v}: número de colunas menos o posto (dimensão do núcleo).`);
+  return result;
+ }
  const functions={sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,abs:Math.abs,sqrt:Math.sqrt,ln:Math.log,log:Math.log10,exp:Math.exp,floor:Math.floor,ceil:Math.ceil,round:Math.round,sign:Math.sign,min:Math.min,max:Math.max,pow:Math.pow};
  if(!Object.hasOwn(functions,key))fail('Função desconhecida: '+name);
  const expected=key==='pow'?2:['min','max'].includes(key)?null:1;
@@ -151,6 +206,7 @@ function call(name,args,steps){
  if(key==='pow')return binary('^',args[0],args[1],steps);
  let ex=null;
  if(args[0].exact&&key==='sqrt')ex=attempt(()=>Exact.sqrt(args[0].exact));
+ if(['sin','cos','tan'].includes(key))ex=trigExact(key,args[0]);
  if(args[0].exact&&key==='abs')ex=attempt(()=>args[0].exact.sign()<0?args[0].exact.neg():args[0].exact);
  return scalar(ex?0:functions[key](...args.map(x=>x.value)),ex,`${name}(${args.map(x=>x.label||describe(x)).join(',')})`);
 }
@@ -177,7 +233,7 @@ function parseEntity(text,context={},steps=[]){
     if(peek()!==')'){args.push(calc(0));while(peek()===','){pop();args.push(calc(0));}}
     if(pop()!==')')fail('Falta fechar parênteses.');return call(token,args,steps);
    }
-   if(token==='pi')return scalar(Math.PI,null,'pi');
+   if(token==='pi'){const value=scalar(Math.PI,null,'pi');value.pi=ONE;return value;}
    if(token==='e')return scalar(Math.E,null,'e');
    if(!Object.hasOwn(context,token))fail(`Informe a matriz ou o valor ${token}.`);
    if(!cache.has(token)){
@@ -298,3 +354,41 @@ export function solveDetailed(rawA,rawB,variables){
  const general=M.generalSolution(r),namedGeneral=variables?general.replace(/^\([^)]*\)/,`(${variables.join(', ')})`):general;
  return {...r,exact:false,exactText:null,exactInput:null,generalSolution:namedGeneral,explanation:`${classification}: classificação por eliminação numérica com tolerância. Esta entrada está fora do domínio ou do limite do modo exato (até 8×8).`,stages:[{description:'Matriz ampliada inicial [A | b] (aproximação numérica)',matrix:a.value.map((row,i)=>[...row,b[i]].map(M.fmt))},...r.steps.map(description=>({description})),{description:'Forma escalonada reduzida (aproximação numérica)',matrix:r.rref.map(row=>row.map(M.fmt))}]};
 }
+
+/**
+ * Posto, nulidade e base do núcleo N(A) por Gauss–Jordan em A.
+ * Exato até 8×8 (frações e raízes); fora disso, eliminação numérica com tolerância.
+ */
+export function rankNullity(rawA){return rankNullityOf(parseMatrixEntity(rawA));}
+function rankNullityOf(a){
+ const m=a.value.length,n=a.value[0].length;
+ const names=Array.from({length:n},(_,i)=>n<=3?['x','y','z'][i]:`x${i+1}`);
+ const summarize=({rank,pivotCols,basis,stages,exact})=>{
+  const nullity=n-rank,free=Array.from({length:n},(_,i)=>i).filter(i=>!pivotCols.includes(i));
+  return {exact,rank,nullity,rows:m,cols:n,pivotColumns:pivotCols.map(c=>c+1),freeVariables:free.map(c=>names[c]),basis,stages,
+   explanation:`posto(A) = ${rank} pivô(s) na forma escalonada reduzida; nulidade(A) = ${n} − ${rank} = ${nullity}, o número de variáveis livres de Ax = 0.`};
+ };
+ const ex=a.exact&&Math.max(m,n)<=8?attempt(()=>{
+  const r=reduceExact(a.exact,n,'Matriz A inicial'),pivotCols=r.pivots.map(p=>p.col);
+  const basis=Array.from({length:n},(_,i)=>i).filter(i=>!pivotCols.includes(i)).map(col=>{const v=Array(n).fill(ZERO);v[col]=ONE;for(const p of r.pivots)v[p.col]=r.matrix[p.row][col].neg();return v;});
+  const stages=[...r.stages,{description:`Forma escalonada reduzida: ${r.pivots.length} linha(s) com pivô e ${m-r.pivots.length} linha(s) nula(s).`}];
+  return summarize({exact:true,rank:r.pivots.length,pivotCols,stages,basis:basis.map(v=>({text:'('+v.map(x=>x.toString()).join(', ')+')',value:v.map(x=>finite(x.toNumber()))}))});
+ }):null;
+ if(ex)return ex;
+ const g=M.elimination(a.value,{reduced:true,steps:true}),R=g.matrix,pivotCols=g.pivots.map(p=>p.col);
+ const basis=Array.from({length:n},(_,i)=>i).filter(i=>!pivotCols.includes(i)).map(col=>{const v=Array(n).fill(0);v[col]=1;g.pivots.forEach((p,row)=>{v[p.col]=R[row][col]===0?0:-R[row][col];});return v;});
+ return summarize({exact:false,rank:g.rank,pivotCols,
+  basis:basis.map(v=>({text:'('+v.map(M.fmt).join(', ')+')',value:v})),
+  stages:[{description:'Matriz A inicial (aproximação numérica)',matrix:a.value.map(row=>row.map(M.fmt))},...g.steps.map(description=>({description})),{description:'Forma escalonada reduzida (aproximação numérica)',matrix:R.map(row=>row.map(M.fmt))}]});
+}
+
+/** Matriz tipada (valores e forma exata, se houver) a partir do texto do formulário. */
+export function exactEntity(raw){return parseMatrixEntity(raw);}
+/** Base do núcleo de uma matriz exata, lida da forma escalonada reduzida. */
+export function exactNullSpace(E){
+ const n=E[0].length,r=reduceExact(E,n,''),pivotCols=r.pivots.map(p=>p.col);
+ return Array.from({length:n},(_,i)=>i).filter(i=>!pivotCols.includes(i)).map(col=>{const v=Array(n).fill(ZERO);v[col]=ONE;for(const p of r.pivots)v[p.col]=r.matrix[p.row][col].neg();return v;});
+}
+/** Forma escalonada reduzida exata, com as etapas do Gauss–Jordan. */
+export function exactReduce(E,cols,initial){return reduceExact(E,cols??E[0].length,initial??'Matriz inicial');}
+export {inverseExact as exactInverse,determinantExact as exactDeterminant,exactProduct};

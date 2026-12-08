@@ -1,6 +1,6 @@
 import * as M from './math.js';
 import {parseFormInputs,formInputKeys} from './inputs.js';
-import {evaluateAlgebra,solveDetailed,inverseStages} from './algebra.js';
+import {evaluateAlgebra,solveDetailed,inverseStages,rankNullity} from './algebra.js';
 import {drawPlot} from './plot.js';
 import {Plot3D} from './plot3d.js';
 import {STUDY_MODES,studyInputKeys} from './study.js';
@@ -15,6 +15,11 @@ import {APP_VERSION} from './version.js';
 import {presentLineResult} from './result-presentation.js';
 import {linearSystemFromEquations,discussParametricSystem,cramerRule} from './parameters.js';
 import {mountGraphicalAnalysis} from './graphical-analysis-ui.js';
+import {parseDesktopLink,parseWebFragment} from './deep-links.js';
+import {equationPolynomial,parsePolynomial} from './polynomial.js';
+import {parseLineEquation} from './line-equation.js';
+import {eigenAnalysis,diagonalize,orthogonalDiagonalize,gramSchmidt,projectOntoSpan,consistencyConditions} from './spectral.js';
+import {determinantOfExpression} from './det-rules.js';
 
 const $=id=>document.getElementById(id);
 const baseModes={standard:['Padrão','Aritmética'],scientific:['Científica','Expressões'],vectors:['Vetores','ℝ² e ℝ³'],matrices:['Matrizes','Álgebra linear'],systems:['Sistemas lineares','Eliminação e soluções'],geometry:['Geometria analítica','Pontos, retas e planos'],transform:['Transformações 2D','Matrizes e vetores'],graph2d:['Gráfico 2D','Plano cartesiano'],graph3d:['Gráfico 3D','Espaço cartesiano']};
@@ -22,7 +27,7 @@ baseModes['graphical-analysis']=['Análise Gráfica','Equações, pontos e parâ
 const field=(label,defaultValue,help='',wide=false)=>({label,defaultValue,help,wide});
 const fields={
  vectors:{a:field('Vetor u','3, 4','Separe componentes por vírgula'),b:field('Vetor v','2, 1','Use ponto para casas decimais'),c:field('Vetor w','1, 1','Usado no produto misto')},
- matrices:{a:field('Matriz A','2, 1; 1, 3','Uma linha por ponto e vírgula; células aceitam frações e raízes',true),b:field('Matriz B','1, 2; 3, 4','Necessária somente quando usada na operação',true),c:field('Matriz C','','Opcional: usada em expressões com C',true),k:field('Expoente / escalar','2'),expression:field('Expressão','det(A)*det(B)/det(C)','Use A, B, C, det, inv, transpose e + − * / ^. Ex.: 2*transpose(A+B)',true)},
+ matrices:{a:field('Matriz A','2, 1; 1, 3','Uma linha por ponto e vírgula; células aceitam frações, raízes e ângulos notáveis, como cos(pi/6)',true),b:field('Matriz B','1, 2; 3, 4','Necessária somente quando usada na operação',true),c:field('Matriz C','','Opcional: usada em expressões com C',true),k:field('Expoente / escalar','2'),expression:field('Expressão','det(A)*det(B)/det(C)','Use A, B, C, det, inv, transpose, rank, nullity e + − * / ^. Ex.: 2*transpose(A+B)',true)},
  systems:{a:field('Coeficientes A','2, 1; 1, 3','Cada linha representa uma equação',true),b:field('Termos independentes b','5, 7','Um termo para cada equação',true)},
  geometry:{a:field('Ponto A','1, 1','Coordenadas x,y ou x,y,z'),b:field('Ponto B','5, 3'),c:field('Ponto C','2, 5')},
  transform:{a:field('Matriz de transformação T','1, -1; 1, 1','Matriz 2 × 2',true),u1:field('Vetor u₁','1, 0','Vetor cuja imagem é conhecida'),w1:field('Imagem M(u₁)','2, 1','Para onde M leva u₁'),u2:field('Vetor u₂','0, 1','Não pode ser paralelo a u₁'),w2:field('Imagem M(u₂)','-1, 3','Para onde M leva u₂'),b:field('Vetor v','2, 1','Em Matriz pelas imagens é opcional: vazio calcula só M'),k:field('Escala','2')},
@@ -41,6 +46,7 @@ const pad3=v=>[v[0]??0,v[1]??0,v[2]??0];
 const vectorScene=(a,b)=>({vectors:[{name:'u',xy:a.slice(0,2),xyz:pad3(a)},...(b?[{name:'v',xy:b.slice(0,2),xyz:pad3(b)}]:[])]});
 const response=(value,note='',scene=null,view=null,extra=null)=>({value,note,scene,view,extra});
 const algebraResponse=(expression,context)=>{const r=evaluateAlgebra(expression,context);return {...response(r.value,r.exactText?'Resultado preservado por aritmética exata.':'Resultado numérico: esta expressão está fora do domínio ou dos limites do cálculo exato.',null,null,{steps:r.steps}),exactText:r.exactText,exactInput:r.exactInput,factored:r.factored};};
+const spectralResponse=r=>({...response(r.value,r.note,null,null,r.extra??null),exact:r.exact,stages:r.stages});
 const matrixCalculation=(expression,raw)=>algebraResponse(expression,{A:raw.a,B:raw.b,C:raw.c});
 const reductionResponse=(raw,a,augmented=true)=>{
  const r=solveDetailed(raw.a,augmented?raw.b:Array(a.length).fill('0').join(',')),cols=a[0].length;
@@ -49,6 +55,11 @@ const reductionResponse=(raw,a,augmented=true)=>{
  const text=r.exact?stages.at(-1).matrix.map(row=>'[ '+row.join('    ')+' ]').join('\n'):null;
  const input=r.exact?r.exactRref.map(row=>(augmented?row:row.slice(0,cols)).join(', ')).join('; '):null;
  return {...response(values,augmented?r.explanation:'Forma escalonada reduzida de A.',null,null,{posto:augmented?r.augmentedRank:r.rank}),exact:r.exact,exactText:text,exactInput:input,stages};
+};
+const rankNullityResponse=rawA=>{
+ const r=rankNullity(rawA),out={'Dimensão':`${r.rows} × ${r.cols}`,'Posto':r.rank,'Nulidade':r.nullity,'Teorema do posto e nulidade':`posto + nulidade = ${r.rank} + ${r.nullity} = ${r.cols} = número de colunas`,
+  'Colunas pivô':r.pivotColumns.length?r.pivotColumns.join(', '):'Nenhuma: A é a matriz nula','Variáveis livres de Ax = 0':r.freeVariables.length?r.freeVariables.join(', '):'Nenhuma','Base do núcleo N(A)':r.basis.length?r.basis.map(v=>v.text):'Apenas o vetor nulo: núcleo trivial'};
+ return {...response(out,r.explanation),exact:r.exact,stages:r.stages};
 };
 const degrees=n=>n*180/Math.PI;
 const matrix2=A=>{if(A.length!==2||A[0].length!==2)throw new M.GaalError('Esta operação exige uma matriz 2×2.');return A;};
@@ -95,7 +106,7 @@ const ops={
  op('det','Determinante','|A|',({raw})=>matrixCalculation('det(A)',raw)),
  op('expression','Expressão com A, B e C','ƒ',({expression,named})=>algebraResponse(expression,named)),
  op('inv','Matriz inversa','A⁻¹',({raw})=>{const detail=inverseStages(raw.a);try{const out=matrixCalculation('inv(A)',raw);if(detail?.invertible)out.stages=detail.stages;return out;}catch(err){if(detail&&!detail.invertible)return {...response('A não tem inversa','No escalonamento de [A | I], o lado esquerdo fica com uma linha de zeros: det A = 0.'),exact:true,stages:detail.stages};throw err;}}),
- op('rank','Posto (rank)','r',({a})=>response(M.rank(a),'Número de pivôs independentes.')),
+ op('rank','Posto e nulidade','r',({raw})=>rankNullityResponse(raw.a)),
  op('classify','Classificar matriz','?',({a})=>{const c=M.classifyMatrix(a),out={'Dimensão':c.dimensao,'É':c.propriedades.join(' · ')};if(c.naoE.length)out['Não é']=c.naoE.join(' · ');if(c.determinante!==undefined)out['Determinante']=c.determinante;
    return response(out,'Testes com tolerância numérica: simétrica (Aᵀ = A), antissimétrica (Aᵀ = −A), triangular (zeros abaixo/acima da diagonal), ortogonal (A·Aᵀ = I), involutória (A² = I), idempotente (A² = A).');}),
  op('rref','Gauss–Jordan','⇢',({a,raw})=>reductionResponse(raw,a,false)),
@@ -104,7 +115,11 @@ const ops={
  op('matsub','Diferença A − B','−',({raw})=>matrixCalculation('A-B',raw)),
  op('transpose','Transposta Aᵀ','T',({raw})=>matrixCalculation('transpose(A)',raw)),
  op('trace','Traço de A','tr',({raw})=>matrixCalculation('trace(A)',raw)),
- op('eigen','Autovalores reais 2×2','λ',({a})=>response(M.eigen2(a),'Para matrizes 2×2 com autovalores reais.')),
+ op('eigen','Autovalores e autovetores','λ',({raw})=>spectralResponse(eigenAnalysis(raw.a))),
+ op('diagonalize','Diagonalização (P e D)','PDP⁻¹',({raw})=>spectralResponse(diagonalize(raw.a))),
+ op('orthDiagonalize','Diagonalização ortogonal (Q e D)','QDQᵀ',({raw})=>spectralResponse(orthogonalDiagonalize(raw.a))),
+ op('gramSchmidt','Gram–Schmidt (linhas de A)','⊥',({raw})=>spectralResponse(gramSchmidt(raw.a))),
+ op('projection','Projeção de B sobre o espaço gerado pelas linhas de A','↘',({raw})=>spectralResponse(projectOntoSpan(raw.a,raw.b))),
  op('lu','Decomposição LU','LU',({a})=>response(M.lu(a),'Pivotamento parcial: P · A = L · U.')),
  op('qr','Decomposição QR','QR',({a})=>response(M.qr(a),'QR econômico, m ≥ n.')),
  op('svd','Decomposição SVD','Σ',({a})=>response(M.svd(a),'A ≈ U · diag(S) · Vᵀ.')),
@@ -122,7 +137,8 @@ const ops={
    return {...response(value,note+' '+r.explanation,scene,view,{classificacao:{unique:'SPD',infinite:'SPI',inconsistent:'SI'}[r.classification],homogeneo:r.homogeneous?'sim':'não',solucaoGeral:r.classification==='unique'?r.generalSolution:null,postoA:r.rank,postoAmpliado:r.augmentedRank,variaveisLivres:r.free.map(x=>variables?.[x]??`x${x+1}`),residuo:r.residual}),exactText:r.exactText,exactInput:r.exactInput,stages:r.stages,exact:r.exact};}),
  op('rrefsys','Escalonar [A | b]','⇢',({a,raw})=>reductionResponse(raw,a)),
  op('lstsq','Mínimos quadrados','≈',({a,b})=>{const r=M.lstsq(a,b);return response(r.solution,'Solução aproximada de norma mínima',null,null,{residuo:r.residual});}),
- op('rankcoef','Posto de A','r',({a})=>response(M.rank(a),'Número de linhas/colunas independentes.'))
+ op('rankcoef','Posto de A','r',({a})=>response(M.rank(a),'Número de linhas/colunas independentes.')),
+ op('consistency','Condições sobre b para haver solução','b?',({raw})=>spectralResponse(consistencyConditions(raw.a)))
  ],
  geometry:[
  op('distance','Distância AB','↔',({a,b})=>response(M.distance(a,b),'Distância euclidiana',scenePoints(a,b))),
@@ -172,6 +188,7 @@ ops.systems.splice(3,0,op('cramer','Regra de Cramer','D',({raw})=>cramerRule(raw
 function transformScene(T,v,transformed=null){const e1=M.matvec(T,[1,0]),e2=M.matvec(T,[0,1]),verts=[[0,0],e1,M.vadd(e1,e2),e2];let s={vectors:[{name:'Te₁',xy:e1,xyz:pad3(e1)},{name:'Te₂',xy:e2,xyz:pad3(e2),color:'#ce4d49'}],polygons:[verts]};if(transformed)s.vectors.push({name:'Tv',xy:transformed,xyz:pad3(transformed),color:'#0c8c65'});return s;}
 
 const state={mode:'standard',expression:'',ans:0,ansExact:null,ansExactInput:null,memory:null,selected:{},values:{},scene:null,graph:'2d',plotView:{scale:1,offsetX:0,offsetY:0},calcError:'',lastResult:null};
+let waitingForDeepLinkCalculation=false;
 const app3d=new Plot3D($('plot-3d'));
 const graphicalAnalysis=mountGraphicalAnalysis({openConic:coefficients=>{
  const [a,b,c,d,e,f]=coefficients;
@@ -186,14 +203,14 @@ try{localStorage.removeItem('gaal-history-v1');}catch{}
 const safeText=(v)=>typeof v==='string'?v:M.formatValue(v);
 const formatDisplay=n=>Number(n).toLocaleString(locale,{maximumFractionDigits:10});
 function toast(message){const el=$('toast');el.textContent=tr(message);el.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),2800);}
-function setMode(mode){if(!baseModes[mode])return;state.mode=mode;state.scene=null;state.plotView={scale:1,offsetX:0,offsetY:0};$('mode-title').textContent=tr(baseModes[mode][0]);const calculator=['standard','scientific'].includes(mode),analysis=mode==='graphical-analysis';$('calculator-view').hidden=!calculator;$('gaal-view').hidden=calculator||analysis;$('graphical-analysis-view').hidden=!analysis;$('scientific-tools').hidden=mode!=='scientific';
- document.querySelectorAll('[data-mode]').forEach(b=>{let on=b.dataset.mode===mode;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('sidebar').classList.remove('is-mobile-open');if(analysis)graphicalAnalysis.activate();else if(!calculator)initMode(mode);
+function setMode(mode,{calculateOnOpen=true}={}){if(!baseModes[mode])return;state.mode=mode;state.scene=null;state.plotView={scale:1,offsetX:0,offsetY:0};$('mode-title').textContent=tr(baseModes[mode][0]);const calculator=['standard','scientific'].includes(mode),analysis=mode==='graphical-analysis';$('calculator-view').hidden=!calculator;$('gaal-view').hidden=calculator||analysis;$('graphical-analysis-view').hidden=!analysis;$('scientific-tools').hidden=mode!=='scientific';
+ document.querySelectorAll('[data-mode]').forEach(b=>{let on=b.dataset.mode===mode;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('sidebar').classList.remove('is-mobile-open');if(analysis)graphicalAnalysis.activate();else if(!calculator)initMode(mode,calculateOnOpen);
  persist();}
-function initMode(mode){let cfg=fields[mode],last=state.values[mode]||{};$('input-heading').textContent=tr(mode==='graph3d'?'Objetos em ℝ³':mode==='graph2d'?'Objetos em ℝ²':'Dados de entrada');$('input-subtitle').textContent=tr('Use ponto nos decimais e vírgula entre componentes.');
+function initMode(mode,calculateOnOpen=true){let cfg=fields[mode],last=state.values[mode]||{};$('input-heading').textContent=tr(mode==='graph3d'?'Objetos em ℝ³':mode==='graph2d'?'Objetos em ℝ²':'Dados de entrada');$('input-subtitle').textContent=tr('Use ponto nos decimais e vírgula entre componentes.');
  const root=$('input-fields');root.replaceChildren();for(const [name,def] of Object.entries(cfg)){const wrapper=document.createElement('div');wrapper.dataset.field=name;wrapper.className='field'+(def.wide?' span-2':'');const label=document.createElement('label');label.textContent=tr(def.label);label.htmlFor=`data-${name}`;const large=def.wide;const control=document.createElement(def.options?'select':large?'textarea':'input');control.id=`data-${name}`;if(def.options)for(const [value,text] of def.options){const option=document.createElement('option');option.value=value;option.textContent=tr(text);control.append(option);}control.value=last[name]??def.defaultValue;control.spellcheck=false;if(large)control.rows=name==='expression'?1:name==='equations'?4:2;else control.autocomplete='off';control.addEventListener('input',()=>{state.values[mode]={...(state.values[mode]||{}),[name]:control.value};if(mode==='conics'&&name==='metricType'&&state.selected[mode]==='metricRelations'){updateOperations();calculate(false);}});wrapper.append(label,control);if(def.help){const hint=document.createElement('span');hint.className='field-help';hint.textContent=tr(def.help);wrapper.append(hint);}root.append(wrapper);}
  const operations=$('operation-list');operations.replaceChildren();const first=ops[mode][0];let chosen=state.selected[mode]||first.id;if(!ops[mode].some(o=>o.id===chosen))chosen=first.id;state.selected[mode]=chosen;
  for(const operation of ops[mode]){const b=document.createElement('button');b.type='button';b.className='operation-button';b.dataset.operation=operation.id;const txt=document.createElement('span');txt.textContent=tr(operation.name);const glyph=document.createElement('span');glyph.className='op-glyph';glyph.textContent=operation.icon;b.append(txt,glyph);b.addEventListener('click',()=>{state.selected[mode]=operation.id;updateOperations();calculate(false);});operations.append(b);}
- updateOperations();calculate(false);}
+ updateOperations();if(calculateOnOpen)calculate(false);}
 function updateOperations(){document.querySelectorAll('[data-operation]').forEach(b=>{const active=b.dataset.operation===state.selected[state.mode];b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
  const descriptions={
   'conics/completeSquare':'Informe uma expressão quadrática em x ou y. Não é necessário escolher um valor para a variável.',
@@ -212,18 +229,19 @@ function updateOperations(){document.querySelectorAll('[data-operation]').forEac
  $('operations-hint').textContent=tr(expression?'Somente as matrizes referenciadas são usadas':STUDY_MODES[state.mode]?'Preencha os dados da operação':state.mode==='systems'&&['equations','discuss','cramer'].includes(state.selected.systems)?'Uma equação por linha':keys?.length===1?'Usa somente a matriz A':'Selecione um cálculo');
 }
 function parseInputs(){const mode=state.mode;const raw=Object.fromEntries(Object.keys(fields[mode]).map(key=>[key,$(`data-${key}`).value]));state.values[mode]=raw;return {...(STUDY_MODES[mode]?{}:parseFormInputs(mode,raw,state.selected[mode])),raw};}
-function calculate(record=true){if(!ops[state.mode])return;const operation=ops[state.mode].find(o=>o.id===state.selected[state.mode]);try{const input=parseInputs(),out=operation.run(input);state.lastResult=out;state.scene=out.scene||null;state.plotView={scale:1,offsetX:0,offsetY:0};state.graph=out.view||(out.scene&&((out.scene.points||[]).some(p=>p.xyz?.[2]!==0)||(out.scene.vectors||[]).some(v=>v.xyz?.[2]!==0)||(out.scene.planes||[]).length||(out.scene.lines3d||[]).length)?'3d':'2d');
+function calculate(record=true){if(!ops[state.mode])return;waitingForDeepLinkCalculation=false;const operation=ops[state.mode].find(o=>o.id===state.selected[state.mode]);try{const input=parseInputs(),out=operation.run(input);state.lastResult=out;state.scene=out.scene||null;state.plotView={scale:1,offsetX:0,offsetY:0};state.graph=out.view||(out.scene&&((out.scene.points||[]).some(p=>p.xyz?.[2]!==0)||(out.scene.vectors||[]).some(v=>v.xyz?.[2]!==0)||(out.scene.planes||[]).length||(out.scene.lines3d||[]).length)?'3d':'2d');
   renderResult(operation,out);renderGraph();}
  catch(err){state.scene=null;state.lastResult=null;renderError(tr(err.message));$('visual-card').hidden=true;}}
 function renderError(message){$('result-title').textContent=tr('Não foi possível calcular');const p=document.createElement('div');p.className='result-error';p.textContent=message;$('result-content').replaceChildren(p);$('result-reuse').hidden=true;$('result-meta').hidden=true;$('copy-result').disabled=true;}
 const resultLabels={solucao:'Solução',solucaoUnica:'Solução única (SPD)',infinitasSolucoes:'Infinitas soluções (SPI)',impossivel:'Impossível (SI)',fatorDeProporcao:'Fator: det pedido ÷ det conhecido',matrizParaDigitar:'Matriz M (para digitar, por linhas)',coordenadasDeV:'Coordenadas de v na base {u₁, u₂}',classification:'Classificação',tipo:'Tipo',orientacao:'Orientação',centro:'Centro',raio:'Raio',vertices:'Vértices',vertice:'Vértice',foco:'Foco',focos:'Focos',diretriz:'Diretriz',diretrizes:'Diretrizes',excentricidade:'Excentricidade',semieixoMaior:'Semieixo maior',semieixoMenor:'Semieixo menor',semieixoReal:'Semieixo real',semieixoImaginario:'Semieixo imaginário',semidistanciaFocal:'Semidistância focal',distanciaFocal:'Distância focal',parametro:'Parâmetro',eixo:'Eixo',eixoMaior:'Direção do eixo maior',eixoReal:'Direção do eixo real',sentidoAbertura:'Sentido da abertura',assintotas:'Assíntotas',point:'Ponto',points:'Pontos',direction:'Direção',parametric:'Forma paramétrica',symmetric:'Forma simétrica',general:'Coeficientes da forma geral',generalEquation:'Forma geral',discriminant:'Discriminante',assignments:'Valores encontrados',resolvedA:'Matriz A após substituição',resolvedB:'Matriz B após substituição',directedVector:'Vetor v construído',exactDirectedVector:'Forma exata de v',vectorAngleDegrees:'Ângulo entre os vetores diretores (graus)',conditions:'Condições sobre o parâmetro',pontosDeTangencia:'Pontos de tangência',descricao:'Descrição',comprimentos:'Comprimentos',angulos:'Ângulos',fatorDeArea:'Fator de área',quadrado:'Imagem de um quadrado',valorDaExpressao:'Valor da expressão'};
 const classificationLabels={parallel:'Paralelos distintos',coincident:'Coincidentes',intersecting:'Concorrentes',skew:'Reversas',tangent:'Tangente',secant:'Secante',disjoint:'Sem interseção',unique:'Interseção única',none:'Sem solução',infinite:'Infinitas soluções',finite:'Soluções isoladas',all:'Identidade com condições de domínio'};
+Object.assign(resultLabels,{anguloEntreRetas:'Ângulo entre as retas (graus)',produtoEscalar:'Produto escalar',diretoresOrtogonais:'Diretores ortogonais',retasPerpendiculares:'Retas perpendiculares'});
 const resultLabel=key=>tr(resultLabels[key]??key.replace(/([a-z])([A-Z])/g,'$1 $2'));
 function resultElement(v,depth=0,key=''){v=presentLineResult(v,key);if(v===null||v===undefined){let x=document.createElement('p');x.className='result-muted';x.textContent=tr('Sem solução');return x;}
  if(typeof v==='number'||typeof v==='string'||typeof v==='boolean'){const p=document.createElement('div');p.className=depth?'result-sub':'result-primary';p.textContent=typeof v==='number'?M.fmt(v):tr(String(v));return p;}
  if(Array.isArray(v)){
   const scalar=value=>typeof value==='number'||typeof value==='string';
-  if(v.every(scalar)||v.every(row=>Array.isArray(row)&&row.every(scalar))){const pre=document.createElement('pre');pre.className='result-block';pre.textContent=['diretrizes','assintotas','retas'].includes(key)&&v.every(item=>typeof item==='string')?v.map(tr).join('\n'):M.formatValue(v);return pre;}
+  if(v.every(scalar)||v.every(row=>Array.isArray(row)&&row.every(scalar))){const pre=document.createElement('pre');pre.className='result-block';pre.textContent=['diretrizes','assintotas','retas','Base do núcleo N(A)','Autovalores','Base ortogonal','Base ortonormal','Vetores descartados (dependentes)','Base ortogonal de W','Condições sobre b'].includes(key)&&v.every(item=>typeof item==='string')?v.map(tr).join('\n'):M.formatValue(v);return pre;}
   const group=document.createElement('div');for(const item of v)group.append(resultElement(item,depth+1,key));return group;
  }
  const container=document.createElement('div');for(const [key,val] of Object.entries(v)){let label=document.createElement('div');label.className='result-label';label.textContent=resultLabel(key);container.append(label,resultElement(key==='classification'?(classificationLabels[val]??val):val,depth+1,key));}return container;}
@@ -329,46 +347,144 @@ document.addEventListener(THEME_EVENT,()=>{showTheme();if(state.scene)changeGrap
 $('app-version').textContent=`v${APP_VERSION}`;
 $('lang-switch').addEventListener('click',event=>{
  const button=event.target.closest('[data-lang]');if(!button||button.dataset.lang===lang)return;
- try{sessionStorage.setItem('gaal-restore-v1',JSON.stringify({mode:state.mode,selected:state.selected,values:state.values}));}catch{}
+ try{sessionStorage.setItem('gaal-restore-v1',JSON.stringify({mode:state.mode,selected:state.selected,values:state.values,waitingForDeepLinkCalculation}));}catch{}
  setLanguage(button.dataset.lang);location.reload();
 });
 let restored=null;
 try{restored=JSON.parse(sessionStorage.getItem('gaal-restore-v1')||'null');sessionStorage.removeItem('gaal-restore-v1');}catch{}
-// Versioned question-bank handoff. The fragment stays client-side.
-function receiveQuestionLink(){
- let data;
- try{
-  const fragment=new URLSearchParams(location.hash.slice(1)).get('agla');
-  if(!fragment)return false;
-  if(fragment.length>48000)throw Error('Link muito grande');
-  data=JSON.parse(fragment);
-  if(data.v!==1||typeof data.statement!=='string'||data.statement.length>24000)throw Error('Link inválido');
-  document.getElementById('imported-question')?.remove();
-  const context=document.createElement('details');context.id='imported-question';context.open=true;context.className='section-card';
-  const summary=document.createElement('summary');summary.textContent='Questão importada / Imported exercise';
-  const body=document.createElement('p');body.textContent=data.statement;body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
-  context.append(summary,body);$('workspace').insertBefore(context,$('calculator-view'));
-  const {mode,operation,inputs}=data;
-  if(!mode||!operation){setMode('standard');toast('Enunciado importado; selecione a operação e os dados.');return true;}
-  if(!Object.hasOwn(ops,mode)||!ops[mode].some(o=>o.id===operation)||!inputs||typeof inputs!=='object'||Array.isArray(inputs))throw Error('Operação inválida');
-  const clean={};
-  for(const [key,value] of Object.entries(inputs)){
-   if(!Object.hasOwn(fields[mode],key)||typeof value!=='string'||value.length>4000)throw Error('Campo inválido');
-   if(fields[mode][key].options&&!Object.hasOwn(fields[mode][key].options,value))throw Error('Opção inválida');
-   clean[key]=value;
-  }
-  const required=studyInputKeys(mode,operation,clean)??formInputKeys(mode,operation)??Object.keys(fields[mode]);
-  if(required.some(key=>!Object.hasOwn(clean,key)))throw Error('Dados incompletos: '+required.filter(key=>!Object.hasOwn(clean,key)).join(', '));
-  state.selected[mode]=operation;
-  state.values[mode]=Object.fromEntries(Object.keys(fields[mode]).map(key=>[key,clean[key]??'']));
-  setMode(mode);
-  // Calculate using the existing operation, not arbitrary text or code.
-  if(data.solve===true)calculate(false);
-  return true;
- }catch(err){toast(err.message);return false;}
-}
 const linkedMode=new URLSearchParams(location.search).get('mode');
-if(receiveQuestionLink()){}else if(restored&&baseModes[restored.mode]){Object.assign(state.selected,restored.selected);Object.assign(state.values,restored.values);setMode(restored.mode);}else setMode(baseModes[linkedMode]?linkedMode:'standard');
+let edited=Boolean(restored);
+document.addEventListener('input',event=>{if(event.isTrusted)edited=true;});
+document.addEventListener('click',event=>{if(event.isTrusted&&event.target.closest('#keypad, #scientific-tools, #calc-utility, #example-button, #clear-inputs, #result-reuse, #analysis-example, #analysis-add'))edited=true;});
+function applyDeepLink(link,initial=false){
+ if(link.mode==='scientific')return applyScalarLink(link,initial);
+ try{
+  if(link.mode==='matrices'&&link.operation==='expression'){
+   // All three matrices are required in this URI contract. The existing
+   // typed algebra parser handles radicals, not JavaScript source.
+   for(const key of ['a','b','c']){
+    const rows=link.inputs[key].split(/[;\n]/);
+    if(rows.length>8||rows.some(row=>row.split(',').length>8))throw new Error('limit');
+    const value=evaluateAlgebra('A',{A:link.inputs[key]}).value;
+    if(!Array.isArray(value)||value.length>8||value.some(row=>!Array.isArray(row)||row.length>8))throw new Error('shape');
+   }
+   // Validate the expression with the same bounded parser used by the form.
+   // run=0 still leaves the result undisplayed and the form ready for editing.
+   evaluateAlgebra(link.inputs.expression,{A:link.inputs.a,B:link.inputs.b,C:link.inputs.c});
+  }else if(link.mode==='conics'){
+   if(link.operation==='analyze')equationPolynomial(link.inputs.equation,['x','y'],2);
+   if(link.operation==='metricRelations'&&!['ellipse','hyperbola','circle','parabola'].includes(link.inputs.metricType))throw new Error('type');
+   if(link.operation==='tangentParameter'){
+    const symbol=link.inputs.tangentSymbol;
+    if(!/^[a-z]$/.test(symbol)||['x','y'].includes(symbol))throw new Error('symbol');
+    equationPolynomial(link.inputs.tangentConic,['x','y',symbol],2);
+    equationPolynomial(link.inputs.tangentLine,['x','y',symbol],1);
+   }
+  }else if(link.mode==='systems'&&['discuss','cramer'].includes(link.operation)){
+   if(link.operation==='discuss'){
+    if(!/^[a-z]$/.test(link.inputs.parameter)||['x','y','z'].includes(link.inputs.parameter))throw new Error('symbol');
+    discussParametricSystem(link.inputs.paramEquations,link.inputs.parameter);
+   }else cramerRule(link.inputs.equations);
+  }else if(link.mode==='constraints'&&link.operation==='expressionDeterminant'){
+   if(!/^[1-8]$/.test(link.inputs.exprOrder))throw new Error('order');
+   determinantOfExpression(link.inputs.exprOrder,{A:link.inputs.exprDetA,B:link.inputs.exprDetB??'',C:link.inputs.exprDetC??''},link.inputs.exprDet,link.inputs.exprSymmetric??'');
+  }else if(link.mode==='constraints'){
+   if(link.operation==='dimensions'){
+    for(const value of Object.values(link.inputs))if(!/^[1-9]\d?$/.test(value)||Number(value)>20)throw new Error('dimension');
+   }else{
+    for(const key of ['propertyA','propertyB'])if(!['symmetric','antisymmetric','upper','lower','diagonal','none'].includes(link.inputs[key]))throw new Error('property');
+    for(const key of ['a','b'])for(const cell of link.inputs[key].split(/[,;\n]/))parsePolynomial(cell,'abcdefghijklmnopqrstuvwxyz'.split(''),1);
+    if(!/^[A-C0-9\s()+*/^.,-]+$|^[A-Ca-z0-9\s()+*/^.,-]+$/.test(link.inputs.expression))throw new Error('expression');
+   }
+  }else if(link.mode==='parameters'){
+   const raw={...link.inputs,v:link.inputs.vectorV};
+   if(link.operation==='interpretTriple'){
+    if(!['zero','nonzero'].includes(raw.tripleCondition))throw new Error('choice');
+   }else{
+    const symbol=raw.symbol;
+    if(symbol&&!/^[a-z]$/.test(symbol))throw new Error('symbol');
+    for(const key of ['u','v','w']){
+     if(!raw[key])continue;
+     const cells=raw[key].split(',');
+     if(cells.length<2||cells.length>3)throw new Error('shape');
+     for(const cell of cells)parsePolynomial(cell,symbol?[symbol]:[],1);
+    }
+    if(raw.direction&&M.parseVector(raw.direction).length!==3)throw new Error('shape');
+    for(const key of ['angle','normOffset','magnitude','alpha','beta'])if(raw[key])M.scalar(raw[key]);
+    if(raw.sign&&!['positive','negative'].includes(raw.sign))throw new Error('sign');
+   }
+  }else if(link.mode==='spatial'){
+   if(link.operation==='lineAnalysis'){
+    const r=parseLineEquation(link.inputs.lineR),s=parseLineEquation(link.inputs.lineS);
+    if(r.point.length!==s.point.length)throw new Error('shape');
+    parsePolynomial(link.inputs.intersectionExpression,['x','y','z'],4);
+   }else{
+   const parsed=Object.fromEntries(Object.entries(link.inputs).map(([key,value])=>[key,M.parseVector(value)]));
+   for(const [key,value] of Object.entries(parsed)){
+    if(value.length!==(key.startsWith('plane')?4:3)&&!(link.operation==='linePoints'&&value.length===2))throw new Error('shape');
+    if((key.startsWith('direction')||key.startsWith('plane'))&&value.slice(0,3).every(n=>n===0))throw new Error('zero');
+   }
+   if(link.operation==='linePoints'&&(parsed.point.length!==parsed.point2.length||parsed.point.every((v,i)=>v===parsed.point2[i])))throw new Error('points');
+   }
+  }else{
+   const input=parseFormInputs(link.mode,link.inputs,link.operation);
+   for(const value of Object.values(input)){
+    if(Array.isArray(value)&&(value.length>8||value.some(row=>Array.isArray(row)&&row.length>8)))throw new Error('limit');
+   }
+   if(link.mode==='matrices'&&['inv','det','eigen','diagonalize','orthDiagonalize'].includes(link.operation)&&input.a.length!==input.a[0].length)throw new Error('shape');
+   if(link.mode==='matrices'&&link.operation==='projection'&&(Math.min(input.b.length,input.b[0].length)!==1||input.b.flat().length!==input.a[0].length))throw new Error('shape');
+   if(link.mode==='matrices'&&link.operation==='matmul'&&input.a[0].length!==input.b.length)throw new Error('shape');
+   if(link.mode==='systems'&&input.b&&input.a.length!==input.b.length)throw new Error('shape');
+   if(link.mode==='vectors'&&input.b&&input.a.length!==input.b.length)throw new Error('shape');
+   if(link.mode==='vectors'&&input.c&&input.c.length!==input.a.length)throw new Error('shape');
+   if(link.mode==='transform'&&(input.a.length!==2||input.a[0].length!==2||(input.b&&input.b.length!==2)))throw new Error('shape');
+   if(link.mode==='graph3d'&&[input.a,input.b,input.c].some(v=>v.length!==3))throw new Error('shape');
+  }
+ }catch{toast('Link de cálculo inválido ou não suportado.');return false;}
+ if(edited&&!initial&&!window.confirm(tr('Abrir o link e substituir os dados atuais?')))return false;
+ const values=Object.fromEntries(Object.entries(fields[link.mode]).map(([key,def])=>[key,def.options?def.defaultValue:'']));
+ Object.assign(values,link.inputs);
+ if(link.mode==='parameters'&&link.inputs.vectorV!==undefined){values.v=link.inputs.vectorV;delete values.vectorV;}
+ state.selected[link.mode]=link.operation;state.values[link.mode]=values;
+ setMode(link.mode,{calculateOnOpen:false});resetResult();
+ waitingForDeepLinkCalculation=true;
+ if(link.autoRun)calculate(false);
+ edited=false;
+ return true;
+}
+// scientific/evaluate: preenche o visor da calculadora científica e, com run=1, calcula.
+function applyScalarLink(link,initial){
+ const expression=link.inputs.expression.trim();
+ try{
+  if(link.operation!=='evaluate'||/\bans\b/.test(expression))throw new Error('operation');
+  if(typeof evaluateAlgebra(expression.replace(/(\d),(\d)/g,'$1.$2')).value!=='number')throw new Error('scalar');
+ }catch{toast('Link de cálculo inválido ou não suportado.');return false;}
+ if(edited&&!initial&&!window.confirm(tr('Abrir o link e substituir os dados atuais?')))return false;
+ setMode('scientific');
+ state.expression=expression;state.calcError='';updateDisplay();
+ if(link.autoRun)computeScalar();
+ edited=false;
+ return true;
+}
+function receiveDeepLink(value,desktop=false,initial=false){
+ try{return applyDeepLink(desktop?parseDesktopLink(value):parseWebFragment(value),initial);}
+ catch{toast('Link de cálculo inválido ou não suportado.');return false;}
+}
+function consumeFragment(initial=false){
+ if(!location.hash)return false;
+ const fragment=location.hash;
+ history.replaceState(null,'',location.pathname+location.search);
+ return receiveDeepLink(fragment,false,initial);
+}
+if(restored&&baseModes[restored.mode]){Object.assign(state.selected,restored.selected);Object.assign(state.values,restored.values);}
+const hasFragment=Boolean(location.hash);
+if(hasFragment){
+ setMode('standard');
+ if(!consumeFragment(true))setMode(restored&&baseModes[restored.mode]?restored.mode:baseModes[linkedMode]?linkedMode:'standard');
+}else if(restored&&baseModes[restored.mode]&&restored.waitingForDeepLinkCalculation){
+ setMode(restored.mode,{calculateOnOpen:false});resetResult();waitingForDeepLinkCalculation=true;
+}else setMode(restored&&baseModes[restored.mode]?restored.mode:baseModes[linkedMode]?linkedMode:'standard');
+window.addEventListener('hashchange',()=>consumeFragment());
+window.aglaDeepLinks?.subscribe(value=>receiveDeepLink(value,true));
 updateDisplay();
-window.addEventListener('hashchange',receiveQuestionLink);
 if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));

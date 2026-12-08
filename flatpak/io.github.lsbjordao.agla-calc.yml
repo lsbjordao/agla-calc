@@ -20,7 +20,7 @@ modules:
       # Prebuilt Electron for Linux; the app goes in resources/app, which Electron loads on its own.
       - cp -r electron /app/electron
       - rm -f /app/electron/resources/default_app.asar
-      - install -Dm644 -t /app/electron/resources/app desktop/main.js desktop/zoom.js desktop/package.json
+      - install -Dm644 -t /app/electron/resources/app desktop/main.js desktop/preload.js desktop/zoom.js desktop/package.json
       # Same files as desktop/scripts/copy-web.mjs copies for the Store package.
       - mkdir -p /app/electron/resources/app/web
       - cp -r index.html privacy.html style.css dark.css manifest.webmanifest src assets /app/electron/resources/app/web/

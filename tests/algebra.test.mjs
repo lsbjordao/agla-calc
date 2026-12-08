@@ -138,3 +138,46 @@ test('solução geral do SPI também aparece na forma expandida',()=>{
  assert.equal(solveDetailed('1,1;1,1','0,0').expandedSolution,'(−t, t)');
  assert.equal(solveDetailed('3,4;-2,1','8,-1').expandedSolution,null);
 });
+
+test('posto e nulidade: exato, retangular, nulo e base do núcleo',async()=>{
+ const {rankNullity}=await import('../src/algebra.js');
+ const r=rankNullity('1, 2, 3; 2, 4, 6; 1, 0, 1');
+ assert.equal(r.exact,true);assert.equal(r.rank,2);assert.equal(r.nullity,1);
+ assert.deepEqual(r.pivotColumns,[1,2]);assert.deepEqual(r.freeVariables,['z']);
+ assert.deepEqual(r.basis.map(v=>v.text),['(-1, -1, 1)']);
+ const wide=rankNullity('1, 2, 3, 4');
+ assert.equal(wide.rank+wide.nullity,4);assert.equal(wide.basis.length,3);
+ assert.deepEqual(rankNullity('0, 0; 0, 0').basis.map(v=>v.text),['(1, 0)','(0, 1)']);
+ const radical=rankNullity('1, sqrt(2); sqrt(2), 2');
+ assert.equal(radical.rank,1);assert.deepEqual(radical.basis.map(v=>v.text),['(-√2, 1)']);
+ const full=rankNullity('2, 1; 1, 3');
+ assert.equal(full.nullity,0);assert.deepEqual(full.basis,[]);
+ // Cada vetor da base pertence ao núcleo: A·v = 0.
+ const A=[[1,2,3],[2,4,6],[1,0,1]];
+ for(const v of r.basis)for(const row of A)assert.ok(Math.abs(row.reduce((s,x,i)=>s+x*v.value[i],0))<1e-12);
+});
+
+test('rank() e nullity() nas expressões matriciais',async()=>{
+ const {evaluateAlgebra}=await import('../src/algebra.js');
+ const ctx={A:'1, 2, 3; 2, 4, 6; 1, 0, 1'};
+ assert.equal(evaluateAlgebra('nullity(A)',ctx).exactText,'1');
+ assert.equal(evaluateAlgebra('rank(A)+nullity(A)',ctx).exactText,'3');
+ assert.equal(evaluateAlgebra('posto(transpose(A))',ctx).exactText,'2');
+ assert.equal(evaluateAlgebra('nulidade(A)',ctx).exactText,'1');
+ assert.throws(()=>evaluateAlgebra('nullity(2)'),/exige uma matriz/);
+});
+test('seno, cosseno e tangente de múltiplos de π/12 são exatos, inclusive em matrizes',async()=>{
+ const {evaluateAlgebra}=await import('../src/algebra.js');
+ const {eigenAnalysis}=await import('../src/spectral.js');
+ const ex=e=>evaluateAlgebra(e).exactText;
+ assert.equal(ex('cos(pi/6)'),'√3/2');
+ assert.equal(ex('sin(5*pi/12)'),'(√2 + √6)/4');
+ assert.equal(ex('tan(pi/12)'),'2 - √3');
+ assert.equal(ex('cos(-2pi/3)'),'-1/2');
+ assert.equal(ex('cos(pi/6)^2+sin(pi/6)^2'),'1');
+ assert.equal(evaluateAlgebra('sin(pi/5)').exactText,null);
+ assert.equal(evaluateAlgebra('sin(1)').exactText,null);
+ assert.throws(()=>evaluateAlgebra('tan(pi/2)'),/Tangente indefinida/);
+ assert.deepEqual(evaluateAlgebra('A*transpose(A)',{A:'cos(pi/6), -sin(pi/6); sin(pi/6), cos(pi/6)'}).value,[[1,0],[0,1]]);
+ assert.match(JSON.stringify(eigenAnalysis('cos(pi/3), sin(pi/3); sin(pi/3), -cos(pi/3)').value),/λ = -1 .*λ = 1/);
+});

@@ -6,9 +6,9 @@ export function formInputKeys(mode,operation){
  if(mode==='geometry')return ['distance','midpoint','line'].includes(operation)?['a','b']:['a','b','c'];
  if(mode==='vectors')return ['norm','unit'].includes(operation)?['a']:operation==='triple'?['a','b','c']:['a','b'];
  if(mode==='matrices')return operation==='expression'?['a','b','c','expression']
-  : ['matadd','matsub','matmul'].includes(operation)?['a','b']
+  : ['matadd','matsub','matmul','projection'].includes(operation)?['a','b']
   : ['scale','power'].includes(operation)?['a','k']:['a'];
- if(mode==='systems')return operation==='rankcoef'?['a']:['equations','cramer'].includes(operation)?['equations']:operation==='discuss'?['paramEquations','parameter']:['a','b'];
+ if(mode==='systems')return ['rankcoef','consistency'].includes(operation)?['a']:['equations','cramer'].includes(operation)?['equations']:operation==='discuss'?['paramEquations','parameter']:['a','b'];
  if(mode==='transform')return operation==='images'?['u1','w1','u2','w2','b']:operation==='apply'?['a','b']:['a'];
  return null;
 }

@@ -46,7 +46,9 @@ export function linearSystemFromEquations(text){
  return {a:matrix.map(r=>r.slice(0,-1).map(x=>x.toExpression()).join(', ')).join('; '),b:matrix.map(r=>r.at(-1).toExpression()).join(', '),variables};
 }
 
-export function completeMatrices(rawA,propertyA,rawB,propertyB,expression){
+export {rows as matrixRows};
+
+export function completeMatrices(rawA,propertyA,rawB,propertyB,expression,additionalEquations=[]){
  const A=rows(rawA),B=String(rawB??'').trim()?rows(rawB):null;
  const variables=identifiers([...A.flat(),...(B?.flat()||[])].join(' '));if(variables.length>12)fail('Use no máximo doze incógnitas.');
  const equations=[],labels=[];
@@ -62,13 +64,20 @@ export function completeMatrices(rawA,propertyA,rawB,propertyB,expression){
   }));
  }
  constrain(A,propertyA,'A');constrain(B,propertyB,'B');
+ for(const equation of additionalEquations){
+  equations.push(coefficients(equationPolynomial(equation,variables,1),variables));
+  labels.push(`Condição adicional: ${equation}.`);
+ }
  const values=linearReduce(equations,variables.length),assignments=Object.fromEntries(variables.map((v,i)=>[v,values[i].toExpression()]));
  function resolve(matrix){return matrix.map(row=>row.map(cell=>{
   const poly=parsePolynomial(cell,variables,1);let value=poly.get(variables.map(()=>0).join(','))||Z;
   variables.forEach((_,i)=>value=value.add((poly.get(unitKey(variables,i))||Z).mul(values[i])));return value.toExpression();
  }).join(', ')).join('; ');}
  const resolvedA=resolve(A),resolvedB=B?resolve(B):null,result=evaluateAlgebra(expression,{A:resolvedA,...(B?{B:resolvedB}:{})});
- return {value:result.value,exactText:result.exactText,exactInput:result.exactInput,note:'Incógnitas determinadas pelas propriedades das matrizes.',extra:{steps:[...labels,...variables.map((v,i)=>`${v} = ${values[i]}.`),...result.steps],assignments,resolvedA,resolvedB}};
+ const meaningfulEquations=equations.filter(row=>row.some(x=>!x.isZero()));
+ const stages=additionalEquations.length&&variables.length>0&&variables.length<=8&&meaningfulEquations.length<=8?
+  solveDetailed(meaningfulEquations.map(row=>row.slice(0,-1).map(x=>x.toExpression()).join(',')).join(';'),meaningfulEquations.map(row=>row.at(-1).toExpression()).join(','),variables).stages:null;
+ return {value:result.value,exactText:result.exactText,exactInput:result.exactInput,...(stages?{stages}:{}),note:'Incógnitas determinadas pelas propriedades das matrizes.',extra:{steps:[...labels,...variables.map((v,i)=>`${v} = ${values[i]}.`),...result.steps],assignments,resolvedA,resolvedB}};
 }
 
 // Polinômios univariados usados nas condições vetoriais.
