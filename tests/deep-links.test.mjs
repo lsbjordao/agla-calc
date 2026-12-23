@@ -3,6 +3,21 @@ import assert from 'node:assert/strict';
 import {parseDesktopLink,parseWebFragment,serializeDeepLink} from '../src/deep-links.js';
 
 const canonical={version:1,mode:'conics',operation:'analyze',inputs:{equation:'x^2/25+y^2/9=1\n−√2%&#+é'},autoRun:false};
+test('cena gráfica recebida preserva expressões, parâmetro e enquadramento',async()=>{
+ const scene='{"expressions":["8y^2+32y=2x+8","x-4y+k=0"],"parameters":{"k":{"value":13,"min":-10,"max":25,"step":0.1}},"viewport":{"x":-5,"y":-2,"span":35}}';
+ const link={version:1,mode:'graphical-analysis',operation:'plot',inputs:{scene},autoRun:true};
+ const uri=serializeDeepLink(link);
+ const {decodeGraphScene}=await import('../src/graphical-scene.js');
+ for(const parsed of [parseDesktopLink(uri),parseWebFragment(new URL(serializeDeepLink(link,'https://example.org/')).hash)]){
+  const decoded=decodeGraphScene(parsed.inputs.scene);
+  assert.deepEqual(decoded.expressions,[{source:'8y^2+32y=2x+8'},{source:'x-4y+k=0'}]);
+  assert.deepEqual(decoded.parameters.k,{value:13,initialValue:13,min:-10,max:25,step:0.1});
+  assert.deepEqual(decoded.viewport,{x:-5,y:-2,span:35});
+ }
+ for(const invalid of ['null','{}','{"expressions":["y=x"],"parameters":{"k":{"value":1,"min":0,"max":2,"step":1}}}',scene.replace('"max":25','"max":10'),scene.replace('"step":0.1','"step":0'),scene.replace('"span":35','"span":0'),scene.replace('x-4y+k=0','x=alert(1)'),scene.replace('"viewport"','"unexpected"')]){
+  assert.throws(()=>serializeDeepLink({...link,inputs:{scene:invalid}}));
+ }
+});
 test('links desktop e web preservam exatamente os dados',()=>{
  const desktop=serializeDeepLink(canonical),web=serializeDeepLink(canonical,'https://example.org/calc/');
  assert.match(desktop,/%2B/);

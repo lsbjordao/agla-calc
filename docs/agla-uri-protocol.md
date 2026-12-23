@@ -53,7 +53,26 @@ Não há backend nem retorno de resultados ao documento.
 | spatial | planeRelation | plane, plane2 |
 | spatial | lineAnalysis | lineR, lineS, intersectionExpression |
 | graph3d | plane | a, b, c |
+| graphical-analysis | plot | scene |
 | scientific | evaluate | expression |
+
+### Cena de Análise Gráfica
+
+`graphical-analysis/plot` abre uma cena interativa. O campo `scene` contém JSON
+com `expressions` (lista de equações), `parameters` (configurações opcionais dos
+parâmetros usados nas equações) e `viewport` (enquadramento opcional).
+Cada parâmetro declara `value`, `min`, `max` e `step`; seu valor de restauração
+é o valor recebido. O enquadramento declara `x`, `y` e `span`.
+O limite de 256 caracteres do campo continua valendo. Exemplo antes da
+codificação por `URLSearchParams`:
+
+```json
+{"expressions":["8y^2+32y=2x+8","x-4y+k=0"],"parameters":{"k":{"value":13,"min":-10,"max":25,"step":0.1}},"viewport":{"x":-5,"y":-2,"span":35}}
+```
+
+O modo desenha a cena e atualiza suas relações ao abrir, inclusive com `run=0`;
+não executa uma operação algébrica separada. Todos os objetos continuam editáveis
+na calculadora. Cenas inválidas são rejeitadas antes de substituir a cena atual.
 
 As matrizes usam linhas separadas por `;` e células por `,`; vetores usam
 componentes separadas por vírgula. Use `URLSearchParams`: `+` literal deve

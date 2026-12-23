@@ -16,6 +16,7 @@ import {presentLineResult} from './result-presentation.js';
 import {linearSystemFromEquations,discussParametricSystem,cramerRule} from './parameters.js';
 import {mountGraphicalAnalysis} from './graphical-analysis-ui.js';
 import {parseDesktopLink,parseWebFragment} from './deep-links.js';
+import {decodeGraphScene} from './graphical-scene.js';
 import {equationPolynomial,parsePolynomial} from './polynomial.js';
 import {parseLineEquation} from './line-equation.js';
 import {eigenAnalysis,diagonalize,orthogonalDiagonalize,gramSchmidt,projectOntoSpan,consistencyConditions} from './spectral.js';
@@ -357,6 +358,13 @@ let edited=Boolean(restored);
 document.addEventListener('input',event=>{if(event.isTrusted)edited=true;});
 document.addEventListener('click',event=>{if(event.isTrusted&&event.target.closest('#keypad, #scientific-tools, #calc-utility, #example-button, #clear-inputs, #result-reuse, #analysis-example, #analysis-add'))edited=true;});
 function applyDeepLink(link,initial=false){
+ if(link.mode==='graphical-analysis'){
+  const scene=decodeGraphScene(link.inputs.scene);
+  if(edited&&!initial&&!window.confirm(tr('Abrir o link e substituir os dados atuais?')))return false;
+  graphicalAnalysis.loadScene(scene,{confirmReplacement:false});
+  setMode('graphical-analysis');edited=false;
+  return true;
+ }
  if(link.mode==='scientific')return applyScalarLink(link,initial);
  try{
   if(link.mode==='matrices'&&link.operation==='expression'){
