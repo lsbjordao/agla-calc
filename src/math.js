@@ -36,7 +36,7 @@ export function scalar(text, ans=0){
   const out=calc(0);if(p!==tokens.length)fail('Expressão contém símbolos inesperados.');return ensure(out);
 }
 
-function numberParts(s){return s.split(/[\s,]+/).map(x=>x.trim()).filter(Boolean);}
+export function numberParts(s){return s.split(/[\s,]+/).map(x=>x.trim()).filter(Boolean);}
 export function parseVector(input){let s=String(input??'').trim().replace(/^\[/,'').replace(/\]$/,'');if(!s)fail('Informe as componentes do vetor.');
  const items=numberParts(s);if(items.length>MAX)fail(`Limite de ${MAX} componentes.`);let vals=items.map(x=>scalar(x));if(!vals.length)fail('Vetor vazio.');return vals;
 }

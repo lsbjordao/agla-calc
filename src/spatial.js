@@ -3,6 +3,7 @@ import {evaluateAlgebra} from './algebra.js';
 import {GaalError, fmt} from './math.js';
 import {parseLineEquation} from './line-equation.js';
 import {parsePolynomial} from './polynomial.js';
+import {circleForms,lineForms,planeForms} from './equation-forms.js';
 
 const fail=message=>{throw new GaalError(message);};
 function scalar(expression){
@@ -67,6 +68,24 @@ const planeScene=(p,name='π')=>({name,normal:values(p.normal),point:values(scal
 function lineScene(p,d,name='r'){
  return p.length===3?{lines3d:[{point:values(p),direction:values(d),name}]}:{lines:[{a:-d[1].value,b:d[0].value,c:d[1].value*p[0].value-d[0].value*p[1].value,name}]};
 }
+// Coordenada no formato de equation-forms.js.
+const shown=a=>({text:show(a),expression:a.expression,exact:a.exactText!==null});
+/** Coeficientes de cada equação geral: uma no plano, duas (dois planos) no espaço. */
+function lineGenerals(p,d){
+ if(p.length===2)return [[neg(d[1]),d[0],sub(mul(d[1],p[0]),mul(d[0],p[1]))]];
+ const pivot=d.findIndex(x=>!isZero(x));
+ return d.flatMap((_,j)=>{
+  if(j===pivot)return [];
+  const normal=d.map(()=>zero());normal[j]=d[pivot];normal[pivot]=neg(d[j]);
+  return [[...normal,neg(dot(normal,p))]];
+ });
+}
+function lineEquations(p,d,generals=lineGenerals(p,d)){
+ const slope=p.length===2&&!isZero(d[0])?div(d[1],d[0]):null;
+ return lineForms({point:p.map(shown),direction:d.map(shown),generals:generals.map(row=>row.map(shown)),...(slope?{slope:shown(slope),intercept:shown(sub(p[1],mul(slope,p[0])))}:{})});
+}
+const isExact=(...vectors)=>vectors.flat().every(x=>x.exactText!==null);
+const withElements=(elements,...inputs)=>({exactElements:elements,approximateElements:!isExact(...inputs)});
 const response=(value,note,steps,scene=null,view=null)=>({value,note,extra:{steps},scene,view});
 const scalarResponse=(s,note,steps,scene=null,view=null)=>({...response(s.value,note,steps,scene,view),exactText:s.exactText,exactInput:s.exactInput});
 const labels={parallel:'paralelas distintas',coincident:'coincidentes',intersecting:'concorrentes',skew:'reversas',tangent:'tangente',secant:'secante',disjoint:'exterior'};
@@ -74,9 +93,8 @@ const labels={parallel:'paralelas distintas',coincident:'coincidentes',intersect
 export function lineFromEquation(rawEquation){
  const parsed=parseLineEquation(rawEquation);
  const p=parsed.point.map(x=>scalar(x.toExpression())),d=parsed.direction.map(x=>scalar(x.toExpression()));
- const parametric=`(${['x','y','z'].slice(0,p.length).join(', ')}) = ${tuple(p)} + t·${tuple(d)}`;
- return {...response({point:values(p),direction:values(d),parametric},`Ponto e vetor diretor obtidos da forma ${parsed.form}. Outros pontos da reta e múltiplos não nulos do diretor também a representam.`,parsed.steps,{...lineScene(p,d),points:[point(p,'P')]},p.length===3?'3d':'2d'),
-  exactElements:{Ponto:tuple(p),'Vetor diretor':tuple(d),'Forma paramétrica':parametric}};
+ return {...response({point:values(p),direction:values(d)},`Ponto e vetor diretor obtidos da forma ${parsed.form}. Outros pontos da reta e múltiplos não nulos do diretor também a representam.`,parsed.steps,{...lineScene(p,d),points:[point(p,'P')]},p.length===3?'3d':'2d'),
+  ...withElements({'Equação da reta':lineEquations(p,d),Ponto:tuple(p),'Vetor diretor':tuple(d)},p,d)};
 }
 
 export function intersectLinePlane(rawPoint,rawDirection,rawPlane){
@@ -194,22 +212,29 @@ export function relatePlanes(rawPlane1,rawPlane2){
 export function lineThroughPoints(rawPoint1,rawPoint2){
  const p=vector(rawPoint1),q=vector(rawPoint2,p.length),d=vsub(q,p);
  if(allZero(d))fail('Os pontos precisam ser distintos.');
- const names=['x','y','z'].slice(0,p.length),fractions=[],fixed=[];
- names.forEach((name,i)=>{
-  if(isZero(d[i]))fixed.push(`${name} = ${show(p[i])}`);
-  else fractions.push(`(${name} - ${show(p[i])})/(${show(d[i])})`);
- });
- const symmetric=[fractions.join(' = '),...fixed].filter(Boolean).join('; ');
- const parametric=`(${names.join(', ')}) = ${tuple(p)} + t·${tuple(d)}`;
- const pivot=d.findIndex(x=>!isZero(x));
- const implicitPlanes=p.length===3?d.flatMap((_,j)=>{
-  if(j===pivot)return [];
-  const normal=d.map(()=>zero());normal[j]=d[pivot];normal[pivot]=neg(d[j]);
-  return [[...normal,neg(dot(normal,p))]];
- }):null;
- const general=p.length===2?[neg(d[1]),d[0],sub(mul(d[1],p[0]),mul(d[0],p[1]))]:implicitPlanes;
- const generalText=p.length===2?`${show(general[0])}x + (${show(general[1])})y + (${show(general[2])}) = 0`:implicitPlanes.map(row=>`${show(row[0])}x + (${show(row[1])})y + (${show(row[2])})z + (${show(row[3])}) = 0`).join('; ');
- return response({point:values(p),direction:values(d),parametric,symmetric,...(general?{general:p.length===2?values(general):implicitPlanes.map(values),generalEquation:generalText}:{})},'Reta determinada por dois pontos distintos.',[`v = B − A = ${tuple(d)}.`,`Paramétrica: ${parametric}.`,`Simétrica: ${symmetric}.`,...(generalText?[`Geral: ${generalText}.`]:[])],{...lineScene(p,d),points:[point(p,'A'),point(q,'B')]},p.length===3?'3d':'2d');
+ const generals=lineGenerals(p,d),forms=lineEquations(p,d,generals),join=lines=>lines.join('; ');
+ return {...response({point:values(p),direction:values(d),general:p.length===2?values(generals[0]):generals.map(values)},'Reta determinada por dois pontos distintos.',[`v = B − A = ${tuple(d)}.`,`Paramétrica: ${join(forms.Paramétrica)}.`,...(forms.Simétrica?[`Simétrica: ${join(forms.Simétrica)}.`]:[]),`Geral: ${join(forms.Geral)}.`],{...lineScene(p,d),points:[point(p,'A'),point(q,'B')]},p.length===3?'3d':'2d'),
+  ...withElements({'Equação da reta':forms,Ponto:tuple(p),'Vetor diretor':tuple(d)},p,d)};
+}
+
+/** Formas exatas da reta por dois pontos, para os modos que já têm o cálculo decimal. */
+export function lineElements(rawA,rawB){const {exactElements,approximateElements}=lineThroughPoints(rawA,rawB);return {exactElements,approximateElements};}
+
+export function planeElements(rawA,rawB,rawC){
+ const [a,b,c]=[rawA,rawB,rawC].map(raw=>vector(raw,3)),u=vsub(b,a),v=vsub(c,a),n=cross(u,v);
+ if(allZero(n))fail('Pontos colineares: não determinam um plano único.');
+ const d=neg(dot(n,a)),coefficients=[...n,d],intercepts=coefficients.some(isZero)?null:n.map(x=>shown(div(neg(d),x)));
+ return withElements({'Equação do plano':planeForms({point:a.map(shown),directions:[u.map(shown),v.map(shown)],coefficients:coefficients.map(shown),intercepts}),'Vetor normal':tuple(n)},a,b,c);
+}
+
+export function circleElements(rawA,rawB,rawC){
+ const [a,b,c]=[rawA,rawB,rawC].map(raw=>vector(raw,2)),u=vsub(b,a),v=vsub(c,a),two=scalar('2');
+ const determinant=mul(two,cross(u,v)[0]);if(isZero(determinant))fail('Pontos colineares: circunferência indefinida.');
+ // Centro em relação a A: u·X = |u|²/2 e v·X = |v|²/2.
+ const p=norm2(u),q=norm2(v),offset=[div(sub(mul(p,v[1]),mul(q,u[1])),determinant),div(sub(mul(q,u[0]),mul(p,v[0])),determinant)];
+ const center=vadd(a,offset),radiusSquared=norm2(offset),one=scalar('1');
+ const coefficients=[one,one,...center.map(x=>neg(mul(two,x))),sub(norm2(center),radiusSquared)];
+ return withElements({'Equação da circunferência':circleForms({center:center.map(shown),radiusSquared:shown(radiusSquared),coefficients:coefficients.map(shown)}),Centro:tuple(center),Raio:show(sqrt(radiusSquared))},a,b,c);
 }
 
 export function relateLineCircle(rawCenter,rawRadius,rawLine){
