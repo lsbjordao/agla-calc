@@ -352,6 +352,8 @@ export const EN={
  "Direção do eixo real":"Transverse axis direction",
  "Sentido da abertura":"Opening direction",
  "Assíntotas":"Asymptotes",
+ "Assíntotas (ponto-inclinação)":"Asymptotes (point-slope form)",
+ "Assíntotas (y = mx + n)":"Asymptotes (y = mx + n)",
  "Direção":"Direction",
  "Forma paramétrica":"Parametric form",
  "Forma simétrica":"Symmetric form",

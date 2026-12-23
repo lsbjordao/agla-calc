@@ -17,14 +17,24 @@ const choice=(label,defaultValue,options)=>({label,defaultValue,options});
 const operation=(id,name,keys,run)=>({id,name,keys,run});
 const properties=[['symmetric','Simétrica'],['antisymmetric','Antissimétrica'],['upper','Triangular superior'],['lower','Triangular inferior'],['diagonal','Diagonal'],['none','Sem restrição']];
 
-/** Escreve y = mx + n a partir dos textos exatos de m e n. */
-function slopeIntercept(m,n){
- const negative=m.startsWith('-'),size=negative?m.slice(1):m;
- const slope=`${negative?'-':''}${size==='1'?'':/^\d+$/.test(size)?size:`(${size})`}x`;
- if(n==='0')return `y = ${slope}`;
- const sum=/ [+-] /.test(n);
- return `y = ${slope} ${!sum&&n.startsWith('-')?`- ${n.slice(1)}`:sum?`+ (${n})`:`+ ${n}`}`;
+// Textos exatos como "1 + √5" precisam de parênteses; "(1 + √5)/2" e "-√7/2", não.
+const isSum=text=>{let rest=text,previous;do{previous=rest;rest=rest.replace(/\([^()]*\)/g,'');}while(rest!==previous);return / [+-] /.test(rest);};
+const grouped=text=>/^\d+$/.test(text)?text:`(${text})`;
+/** Coeficiente que multiplica o que vem a seguir: 1 → '', -1 → '-', -1/2 → '-(1/2)'. */
+function factor(text){
+ const negative=!isSum(text)&&text.startsWith('-'),size=negative?text.slice(1):text;
+ return `${negative?'-':''}${size==='1'?'':grouped(size)}`;
 }
+/** Parcela com o sinal separado: ' + 3', ' - 3/2', ' + (1 - √5)'; vazia quando é zero. */
+function plus(text){return text==='0'?'':isSum(text)?` + (${text})`:text.startsWith('-')?` - ${text.slice(1)}`:` + ${text}`;}
+/** x - h, com o sinal já resolvido: 'x', 'x - 1', 'x + 2'. */
+function minus(name,text){return text==='0'?name:isSum(text)?`${name} - (${text})`:text.startsWith('-')?`${name} + ${text.slice(1)}`:`${name} - ${text}`;}
+/** Coeficiente vezes (x - h), sem parênteses sobrando. */
+function times(coefficient,name,shift){const c=factor(coefficient),inner=minus(name,shift);return inner===name||c===''?`${c}${inner}`:`${c}(${inner})`;}
+const slopeIntercept=(m,n)=>`y = ${factor(m)}x${plus(n)}`;
+const pointSlope=(m,h,k)=>`${minus('y',k)} = ${times(m,'x',h)}`;
+/** (x - h)², dividido pelo denominador quando ele não é 1. */
+function squared(name,shift,denominator='1'){const inner=minus(name,shift);return `${inner===name?name:`(${inner})`}²${denominator==='1'?'':`/${grouped(denominator)}`}`;}
 
 export function conicFromEquation(equation){
  const polynomial=equationPolynomial(equation,['x','y'],2);
@@ -37,19 +47,34 @@ export function conicFromEquation(equation){
   const pair=(x,y)=>{const xx=exact(x),yy=exact(y);return xx!==null&&yy!==null?`(${xx}, ${yy})`:null;};
   if(['circle','ellipse','hyperbola'].includes(classification)){
    const h=`-(${D})/(2*(${A}))`,k=`-(${E})/(2*(${C}))`,K=`((${D})^2/(4*(${A}))+(${E})^2/(4*(${C}))-(${F}))`;
-   const center=pair(h,k);if(center)elements.Centro=center;
-   if(classification==='circle')add('Raio',`sqrt(${K}/(${A}))`);
+   const hText=exact(h),kText=exact(k),reduced=(...terms)=>{if([hText,kText,...terms.map(([,,text])=>text)].every(text=>text!==null))elements['Equação reduzida']=`${terms.map(([name,sign,text])=>`${sign}${squared(name,name==='x'?hText:kText,text)}`).join('')} = 1`;};
+   const center=pair(h,k);
+   if(classification==='circle'){
+    const r2=exact(`${K}/(${A})`);
+    if(hText!==null&&kText!==null&&r2!==null)elements['Equação reduzida']=`${squared('x',hText)} + ${squared('y',kText)} = ${r2}`;
+    if(center)elements.Centro=center;
+    add('Raio',`sqrt(${K}/(${A}))`);
+   }
    else{
     const x2=`${K}/(${A})`,y2=`${K}/(${C})`,xValue=evaluateAlgebra(x2).value,yValue=evaluateAlgebra(y2).value;
     const horizontal=classification==='ellipse'?xValue>=yValue:xValue>0;
     const a2=horizontal?x2:y2,b2=classification==='ellipse'?(horizontal?y2:x2):`-(${horizontal?y2:x2})`;
+    if(classification==='ellipse')reduced(['x','',exact(x2)],['y',' + ',exact(y2)]);
+    else reduced([horizontal?'x':'y','',exact(a2)],[horizontal?'y':'x',' - ',exact(b2)]);
+    if(center)elements.Centro=center;
     const c2=`(${a2})${classification==='ellipse'?'-':'+'}(${b2})`,major=horizontal?h:k;
     const along=distance=>[-1,1].map(sign=>{const moved=`(${major})${sign<0?'-':'+'}(${distance})`;return horizontal?pair(moved,k):pair(h,moved);});
     const both=(name,values)=>{if(values.every(value=>value!==null))elements[name]=values;};
     both('Vértices',along(`sqrt(${a2})`));both('Focos',along(`sqrt(${c2})`));
     if(classification==='hyperbola'){
      const slope=`sqrt((${horizontal?b2:a2})/(${horizontal?a2:b2}))`;
-     both('Assíntotas',['-','+'].map(sign=>{const m=exact(`${sign==='-'?'-':''}${slope}`),n=exact(`(${k})${sign==='-'?'+':'-'}${slope}*(${h})`);return m===null||n===null?null:slopeIntercept(m,n);}));
+     const slopes=['-',''].map(sign=>exact(`${sign}${slope}`)),reducedLines=['+','-'].map((sign,i)=>{const n=exact(`(${k})${sign}${slope}*(${h})`);return slopes[i]===null||n===null?null:slopeIntercept(slopes[i],n);});
+     // Com centro na origem as duas formas coincidem.
+     if(hText==='0'&&kText==='0')both('Assíntotas',reducedLines);
+     else{
+      if(hText!==null&&kText!==null)both('Assíntotas (ponto-inclinação)',slopes.map(m=>m===null?null:pointSlope(m,hText,kText)));
+      both('Assíntotas (y = mx + n)',reducedLines);
+     }
     }
     add(classification==='ellipse'?'Semieixo maior':'Semieixo real',`sqrt(${a2})`);
     add(classification==='ellipse'?'Semieixo menor':'Semieixo imaginário',`sqrt(${b2})`);
@@ -60,6 +85,8 @@ export function conicFromEquation(equation){
   }else if(classification==='parabola'){
    const horizontal=!polynomial.has('2,0'),h=horizontal?`-((${F})-(${E})^2/(4*(${C})))/(${D})`:`-(${D})/(2*(${A}))`,k=horizontal?`-(${E})/(2*(${C}))`:`-((${F})-(${D})^2/(4*(${A})))/(${E})`,p=horizontal?`-(${D})/(4*(${C}))`:`-(${E})/(4*(${A}))`;
    const vertex=pair(h,k),focus=pair(horizontal?`(${h})+(${p})`:h,horizontal?k:`(${k})+(${p})`);
+   const hText=exact(h),kText=exact(k),p4=exact(`4*(${p})`);
+   if(hText!==null&&kText!==null&&p4!==null)elements['Equação reduzida']=horizontal?`${squared('y',kText)} = ${times(p4,'x',hText)}`:`${squared('x',hText)} = ${times(p4,'y',kText)}`;
    if(vertex)elements.Vértice=vertex;if(focus)elements.Foco=focus;
    const directrix=exact(`(${horizontal?h:k})-(${p})`);if(directrix!==null)elements.Diretriz=`${horizontal?'x':'y'} = ${directrix}`;
    elements.Excentricidade='1';
