@@ -72,6 +72,17 @@
   </requires>
 
   <releases>
+    <release version="1.1.0" date="2026-12-23">
+      <description>
+        <p>New modes and links that open a calculation with its data filled in.</p>
+        <ul>
+          <li>Eigenvalues up to 8×8, diagonalization and orthogonal diagonalization</li>
+          <li>Gram–Schmidt, projection onto a subspace and consistency conditions of a system</li>
+          <li>Exact sine, cosine and tangent for multiples of π/12</li>
+          <li>agla:// links open the calculator, including Graphical Analysis scenes</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.3" date="2026-12-05">
       <description>
         <p>First release on Flathub.</p>

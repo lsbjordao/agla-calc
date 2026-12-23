@@ -12,6 +12,8 @@ module.exports = {
   directories: {output: 'dist', buildResources: 'build'},
   files: ['main.js', 'preload.js', 'zoom.js', 'web/**/*', 'package.json'],
   win: {icon: 'build/icon.png'},
+  // Becomes the windows.protocol extension in the AppX manifest, so agla:// links open the app.
+  protocols: [{name: 'AGLA Calculator', schemes: ['agla']}],
   appx: {
     identityName: required('APPX_IDENTITY_NAME'),
     publisher: required('APPX_PUBLISHER'),
