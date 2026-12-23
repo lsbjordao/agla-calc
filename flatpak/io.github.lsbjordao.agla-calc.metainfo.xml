@@ -72,6 +72,16 @@
   </requires>
 
   <releases>
+    <release version="1.2.0" date="2026-12-23">
+      <description>
+        <p>More conic elements and a link to practice questions.</p>
+        <ul>
+          <li>Conics mode lists the exact vertices, foci, directrices and asymptotes, plus the focal distance</li>
+          <li>The sidebar links to a free collection of practice questions that open in the calculator</li>
+          <li>The equals key is readable again in the dark theme</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-23">
       <description>
         <p>New modes and links that open a calculation with its data filled in.</p>
