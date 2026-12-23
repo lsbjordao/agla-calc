@@ -1,3 +1,4 @@
+import {decodeGraphScene} from './graphical-scene.js';
 // Only operations whose inputs have a dedicated integration contract are exposed.
 export const DEEP_LINK_OPERATIONS={
  matrices:{inv:['a'],det:['a'],matmul:['a','b'],expression:['a','b','c','expression'],classify:['a'],transpose:['a'],rank:['a'],rref:['a'],
@@ -22,6 +23,7 @@ export const DEEP_LINK_OPERATIONS={
   lineAnalysis:['lineR','lineS','intersectionExpression']
  },
  graph3d:{plane:['a','b','c']},
+ 'graphical-analysis':{plot:['scene']},
  // Calculadora científica: uma expressão escalar (números, frações, raízes, π, funções).
  scientific:{evaluate:['expression']}
 };
@@ -59,6 +61,7 @@ export function validateDeepLink(link){
   if((value.match(/[;,]/g)||[]).length>63||(value.match(/\n/g)||[]).length>7)fail();
   inputs[key]=value;
  }
+ if(link.mode==='graphical-analysis')decodeGraphScene(inputs.scene);
  return {version:1,mode:link.mode,operation:link.operation,inputs,autoRun:link.autoRun};
 }
 function fromParameters(values,mode,operation){
