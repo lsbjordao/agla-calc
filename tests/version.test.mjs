@@ -35,3 +35,7 @@ test('os pacotes de Windows e Linux registram links agla://', ()=>{
  assert.match(desktop,/^MimeType=x-scheme-handler\/agla;$/m);
  assert.match(desktop,/^Exec=agla-calculator %u$/m);
 });
+
+test('service worker installs files from the network, not from the HTTP cache',()=>{
+  assert.match(readFileSync(new URL('../sw.js',import.meta.url),'utf8'),/new Request\(file,\{cache:'reload'\}\)/);
+});
