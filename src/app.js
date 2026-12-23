@@ -238,11 +238,23 @@ const resultLabels={solucao:'Solução',solucaoUnica:'Solução única (SPD)',in
 const classificationLabels={parallel:'Paralelos distintos',coincident:'Coincidentes',intersecting:'Concorrentes',skew:'Reversas',tangent:'Tangente',secant:'Secante',disjoint:'Sem interseção',unique:'Interseção única',none:'Sem solução',infinite:'Infinitas soluções',finite:'Soluções isoladas',all:'Identidade com condições de domínio'};
 Object.assign(resultLabels,{anguloEntreRetas:'Ângulo entre as retas (graus)',produtoEscalar:'Produto escalar',diretoresOrtogonais:'Diretores ortogonais',retasPerpendiculares:'Retas perpendiculares'});
 const resultLabel=key=>tr(resultLabels[key]??key.replace(/([a-z])([A-Z])/g,'$1 $2'));
-function resultElement(v,depth=0,key=''){v=presentLineResult(v,key);if(v===null||v===undefined){let x=document.createElement('p');x.className='result-muted';x.textContent=tr('Sem solução');return x;}
+const FORM_KEY='gaal-line-form-v1';
+/** As mesmas retas em várias formas, uma por aba. A última aba escolhida fica lembrada. */
+function formTabs(forms,name){
+ const names=Object.keys(forms),box=document.createElement('div'),tabs=document.createElement('div'),panel=document.createElement('pre');
+ let saved=null;try{saved=localStorage.getItem(FORM_KEY);}catch{}
+ box.className='form-tabs';tabs.className='form-tab-list';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',resultLabel(name));
+ panel.className='result-block';panel.id='form-panel';panel.tabIndex=0;panel.setAttribute('role','tabpanel');
+ const buttons=names.map((form,i)=>{const button=document.createElement('button');button.type='button';button.id=`form-tab-${i}`;button.className='form-tab';button.textContent=tr(form);button.setAttribute('role','tab');button.setAttribute('aria-controls',panel.id);button.addEventListener('click',()=>{show(i);try{localStorage.setItem(FORM_KEY,form);}catch{}});return button;});
+ const show=index=>{buttons.forEach((button,i)=>{button.setAttribute('aria-selected',String(i===index));button.tabIndex=i===index?0:-1;});panel.setAttribute('aria-labelledby',buttons[index].id);panel.textContent=forms[names[index]].join('\n');};
+ tabs.addEventListener('keydown',event=>{const at=buttons.indexOf(document.activeElement),last=buttons.length-1,next={ArrowRight:at===last?0:at+1,ArrowLeft:at===0?last:at-1,Home:0,End:last}[event.key];if(at<0||next===undefined)return;event.preventDefault();buttons[next].focus();buttons[next].click();});
+ tabs.append(...buttons);box.append(tabs,panel);show(Math.max(0,names.indexOf(saved)));return box;
+}
+function resultElement(v,depth=0,key=''){if(key==='Assíntotas'&&v&&!Array.isArray(v)&&typeof v==='object')return formTabs(v,key);v=presentLineResult(v,key);if(v===null||v===undefined){let x=document.createElement('p');x.className='result-muted';x.textContent=tr('Sem solução');return x;}
  if(typeof v==='number'||typeof v==='string'||typeof v==='boolean'){const p=document.createElement('div');p.className=depth?'result-sub':'result-primary';p.textContent=typeof v==='number'?M.fmt(v):tr(String(v));return p;}
  if(Array.isArray(v)){
   const scalar=value=>typeof value==='number'||typeof value==='string';
-  if(v.every(scalar)||v.every(row=>Array.isArray(row)&&row.every(scalar))){const pre=document.createElement('pre');pre.className='result-block';pre.textContent=['diretrizes','assintotas','retas','Vértices','Focos','Diretrizes','Assíntotas','Assíntotas (ponto-inclinação)','Assíntotas (y = mx + n)','Base do núcleo N(A)','Autovalores','Base ortogonal','Base ortonormal','Vetores descartados (dependentes)','Base ortogonal de W','Condições sobre b'].includes(key)&&v.every(item=>typeof item==='string')?v.map(tr).join('\n'):M.formatValue(v);return pre;}
+  if(v.every(scalar)||v.every(row=>Array.isArray(row)&&row.every(scalar))){const pre=document.createElement('pre');pre.className='result-block';pre.textContent=['diretrizes','assintotas','retas','Vértices','Focos','Diretrizes','Assíntotas','Base do núcleo N(A)','Autovalores','Base ortogonal','Base ortonormal','Vetores descartados (dependentes)','Base ortogonal de W','Condições sobre b'].includes(key)&&v.every(item=>typeof item==='string')?v.map(tr).join('\n'):M.formatValue(v);return pre;}
   const group=document.createElement('div');for(const item of v)group.append(resultElement(item,depth+1,key));return group;
  }
  const container=document.createElement('div');for(const [key,val] of Object.entries(v)){let label=document.createElement('div');label.className='result-label';label.textContent=resultLabel(key);container.append(label,resultElement(key==='classification'?(classificationLabels[val]??val):val,depth+1,key));}return container;}

@@ -180,15 +180,18 @@ test('elipses e hipérboles mostram vértices, focos, diretrizes e assíntotas e
  const elements=equation=>conicFromEquation(equation).exactElements;
  const shifted=elements('x^2-4y^2-2x-16y-19=0');
  assert.deepEqual(shifted.Vértices,['(-1, -2)','(3, -2)']);
- assert.deepEqual(shifted['Assíntotas (y = mx + n)'],['y = -(1/2)x - 3/2','y = (1/2)x - 5/2']);
- assert.deepEqual(shifted['Assíntotas (ponto-inclinação)'],['y + 2 = -(1/2)(x - 1)','y + 2 = (1/2)(x - 1)']);
- assert.equal(shifted.Assíntotas,undefined);
+ assert.deepEqual(shifted.Assíntotas,{
+  'Ponto-inclinação':['y + 2 = -(1/2)(x - 1)','y + 2 = (1/2)(x - 1)'],
+  Reduzida:['y = -(1/2)x - 3/2','y = (1/2)x - 5/2'],
+  Geral:['x + 2y + 3 = 0','x - 2y - 5 = 0'],
+ });
+ assert.deepEqual(elements('(x+1)^2/9-(y-2)^2/16=1').Assíntotas.Geral,['4x + 3y - 2 = 0','4x - 3y + 10 = 0']);
  assert.equal(shifted['Semidistância focal'],'√5');
  const vertical=elements('9y^2-16x^2=144');
  assert.deepEqual(vertical.Focos,['(0, -5)','(0, 5)']);
- assert.deepEqual(vertical.Assíntotas,['y = -(4/3)x','y = (4/3)x']);
+ assert.deepEqual(vertical.Assíntotas,{'Ponto-inclinação':['y = -(4/3)x','y = (4/3)x'],Reduzida:['y = -(4/3)x','y = (4/3)x'],Geral:['4x + 3y = 0','4x - 3y = 0']});
  assert.deepEqual(vertical.Diretrizes,['y = -16/5','y = 16/5']);
- assert.deepEqual(elements('x^2-y^2=1').Assíntotas,['y = -x','y = x']);
+ assert.deepEqual(elements('x^2-y^2=1').Assíntotas.Reduzida,['y = -x','y = x']);
  const ellipse=elements('(x-1)^2/25+(y+2)^2/9=1');
  assert.deepEqual(ellipse.Focos,['(-3, -2)','(5, -2)']);
  assert.deepEqual(ellipse.Diretrizes,['x = -21/4','x = 29/4']);
@@ -205,7 +208,7 @@ test('elementos exatos concordam com os calculados numericamente',()=>{
    const points=exactElements[name].map(text=>text.slice(1,-1).split(', ').map(number));
    for(const point of points)assert.ok(value[key].some(other=>Math.hypot(point[0]-other[0],point[1]-other[1])<1e-9),`${equation} ${name}`);
   }
-  if(value.assintotas)for(const text of exactElements['Assíntotas (y = mx + n)']){
+  if(value.assintotas)for(const text of exactElements.Assíntotas.Reduzida){
    const at=x=>number(text.replace('y = ','').replace(/x/,`*(${x})`).replace(/^(-?)\*/,'$1'));
    assert.ok(value.assintotas.some(({a,b,c})=>[0,1].every(x=>Math.abs(a*x+b*at(x)+c)<1e-9)),`${equation} ${text}`);
   }
@@ -242,7 +245,7 @@ test('equação reduzida e assíntotas ponto-inclinação representam a mesma c�
   const text=exactElements['Equação reduzida'];assert.ok(text,equation);
   const pairs=points.map(([x,y])=>[original(x,y),difference(text,x,y)]),[p,q]=pairs.find(([p])=>Math.abs(p)>.1);
   for(const [a,b] of pairs)assert.ok(Math.abs(a*q-b*p)<1e-7*(1+Math.abs(p*q)),`${equation}: ${text}`);
-  for(const line of exactElements['Assíntotas (ponto-inclinação)']??[]){
+  for(const line of [...exactElements.Assíntotas?.['Ponto-inclinação']??[],...exactElements.Assíntotas?.Geral??[]]){
    assert.ok(value.assintotas.some(({a,b,c})=>points.slice(0,3).every(([x])=>{const y=-(a*x+c)/b;return Math.abs(difference(line,x,y))<1e-9;})),`${equation}: ${line}`);
   }
  }
