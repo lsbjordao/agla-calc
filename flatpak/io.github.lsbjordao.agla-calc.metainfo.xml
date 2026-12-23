@@ -72,6 +72,17 @@
   </requires>
 
   <releases>
+    <release version="1.2.2" date="2026-12-23">
+      <description>
+        <p>Equations are shown in several forms, one per tab.</p>
+        <ul>
+          <li>Lines: general, slope-intercept, point-slope, parametric and symmetric forms</li>
+          <li>Planes: general, parametric and intercept forms</li>
+          <li>Conics, circles and asymptotes: standard and general forms</li>
+          <li>Exact fractions and roots for lines, planes and circles through given points</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.2.1" date="2026-12-23">
       <description>
         <p>Conics mode shows two more equations.</p>
