@@ -72,6 +72,15 @@
   </requires>
 
   <releases>
+    <release version="1.2.1" date="2026-12-23">
+      <description>
+        <p>Conics mode shows two more equations.</p>
+        <ul>
+          <li>Standard equation of circles, ellipses, hyperbolas and parabolas</li>
+          <li>Asymptotes of a hyperbola in point-slope form</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-12-23">
       <description>
         <p>More conic elements and a link to practice questions.</p>
