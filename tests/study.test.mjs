@@ -1,3 +1,5 @@
+import {evaluateAlgebra} from '../src/algebra.js';
+import {formatLineEquation} from '../src/result-presentation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {STUDY_MODES,conicFromEquation,studyInputKeys} from '../src/study.js';
@@ -172,4 +174,43 @@ test('os modos de estudo só usam campos declarados',()=>{
   assert.deepEqual(studyInputKeys(mode,operation.id),operation.keys);
   for(const key of operation.keys)assert.ok(Object.hasOwn(config.fields,key),`${mode}/${operation.id}: ${key}`);
  }
+});
+
+test('elipses e hipérboles mostram vértices, focos, diretrizes e assíntotas exatos',()=>{
+ const elements=equation=>conicFromEquation(equation).exactElements;
+ const shifted=elements('x^2-4y^2-2x-16y-19=0');
+ assert.deepEqual(shifted.Vértices,['(-1, -2)','(3, -2)']);
+ assert.deepEqual(shifted.Assíntotas,['y = -(1/2)x - 3/2','y = (1/2)x - 5/2']);
+ assert.equal(shifted['Semidistância focal'],'√5');
+ const vertical=elements('9y^2-16x^2=144');
+ assert.deepEqual(vertical.Focos,['(0, -5)','(0, 5)']);
+ assert.deepEqual(vertical.Assíntotas,['y = -(4/3)x','y = (4/3)x']);
+ assert.deepEqual(vertical.Diretrizes,['y = -16/5','y = 16/5']);
+ assert.deepEqual(elements('x^2-y^2=1').Assíntotas,['y = -x','y = x']);
+ const ellipse=elements('(x-1)^2/25+(y+2)^2/9=1');
+ assert.deepEqual(ellipse.Focos,['(-3, -2)','(5, -2)']);
+ assert.deepEqual(ellipse.Diretrizes,['x = -21/4','x = 29/4']);
+ assert.equal(ellipse.Assíntotas,undefined);
+ assert.equal(elements('x^2+y^2=4').Focos,undefined);
+});
+
+test('elementos exatos concordam com os calculados numericamente',()=>{
+ const number=text=>evaluateAlgebra(text).value;
+ for(const equation of ['x^2/3+y^2/7=1/4','2x^2-3y^2+5x-7y=11','5y^2-2x^2+3y+x=4','3x^2+5y^2-7x+2y=9']){
+  const {value,exactElements}=conicFromEquation(equation);
+  for(const [name,key] of [['Vértices','vertices'],['Focos','focos']]){
+   assert.equal(exactElements[name].length,2,equation);
+   const points=exactElements[name].map(text=>text.slice(1,-1).split(', ').map(number));
+   for(const point of points)assert.ok(value[key].some(other=>Math.hypot(point[0]-other[0],point[1]-other[1])<1e-9),`${equation} ${name}`);
+  }
+  if(value.assintotas)for(const text of exactElements.Assíntotas){
+   const at=x=>number(text.replace('y = ','').replace(/x/,`*(${x})`).replace(/^(-?)\*/,'$1'));
+   assert.ok(value.assintotas.some(({a,b,c})=>[0,1].every(x=>Math.abs(a*x+b*at(x)+c)<1e-9)),`${equation} ${text}`);
+  }
+ }
+});
+
+test('assíntotas de xy=1 saem sem resíduo de arredondamento',()=>{
+ const lines=conicFromEquation('x*y=1').value.assintotas.map(line=>formatLineEquation(line)).sort();
+ assert.deepEqual(lines,['x = 0','y = 0']);
 });

@@ -8,7 +8,7 @@ AGLA Calculator is a free, open-source calculator for analytic geometry and line
 
 Designed for university students and teachers, it brings together tools for working with vectors, matrices, linear systems, lines, planes and conic sections.
 
-**[Open in your browser](https://lsbjordao.github.io/agla-calc/)** · **[Get it from the Microsoft Store](https://apps.microsoft.com/detail/9p5jbktgdqxd)**
+**[Open in your browser](https://lsbjordao.github.io/agla-calc/)** · **[Get it from the Microsoft Store](https://apps.microsoft.com/detail/9p5jbktgdqxd)** · **[Practice questions](https://lsbjordao.github.io/gaal-questoes/)**
 
 The interface is available in English and Brazilian Portuguese, with light and dark themes. Once installed and loaded, the application can also be used offline.
 
@@ -23,6 +23,8 @@ The interface is available in English and Brazilian Portuguese, with light and d
 - **Standard and scientific calculators:** perform everyday calculations within the same application.
 
 Several modes include an **Example** button with sample inputs to help you get started.
+
+To practice, see the [question bank](https://lsbjordao.github.io/gaal-questoes/): questions with solutions, in Portuguese and English. Many of them open in the calculator with the data already filled in.
 
 **Trace and element relationships** under Matrices with conditions solves linear constraints on matrix entries, including `trace(A)` and one-based references like `A[1,2]`. B may be a matrix or a constant multiple of A or its transpose. It reports inconsistent or insufficient conditions instead of choosing arbitrary values.
 
@@ -163,7 +165,7 @@ A AGLA Calculator é uma calculadora gratuita e de código aberto para estudar e
 
 Foi pensada especialmente para estudantes e professores do ensino superior, mas pode ser usada por qualquer pessoa que precise explorar vetores, matrizes, sistemas lineares, retas, planos e cônicas.
 
-**[Abrir a calculadora no navegador](https://lsbjordao.github.io/agla-calc/)** · **[Instalar pela Microsoft Store](https://apps.microsoft.com/detail/9p5jbktgdqxd)**
+**[Abrir a calculadora no navegador](https://lsbjordao.github.io/agla-calc/)** · **[Instalar pela Microsoft Store](https://apps.microsoft.com/detail/9p5jbktgdqxd)** · **[Questões para estudo](https://lsbjordao.github.io/gaal-questoes/)**
 
 A interface está disponível em **português e inglês**, com temas claro e escuro. Depois de carregada e instalada, a aplicação também pode ser usada sem conexão à internet.
 
@@ -178,6 +180,8 @@ A interface está disponível em **português e inglês**, com temas claro e esc
 - **Calculadora padrão e científica:** realizar operações usuais sem sair da aplicação.
 
 As operações disponíveis variam conforme o modo selecionado. Há botões de **Exemplo** em diversos modos para começar com valores preenchidos.
+
+Para praticar, use o [banco de questões](https://lsbjordao.github.io/gaal-questoes/): questões com solução, em português e inglês. Muitas delas abrem na calculadora com os dados já preenchidos.
 
 Em **Matrizes com condições → Traço e relações entre elementos**, informe condições lineares como `trace(A)=9` e `A[1,1]=2*A[2,2]`. Os índices começam em 1; B pode ser uma matriz ou um múltiplo constante de A ou de sua transposta. Condições inconsistentes ou insuficientes são informadas.
 

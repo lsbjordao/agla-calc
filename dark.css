@@ -9,6 +9,7 @@
 :root[data-theme="dark"] .nav-item{color:#fcfcfc}
 :root[data-theme="dark"] .nav-item:hover{background:#2d2d2d}
 :root[data-theme="dark"] .nav-item.active{background:#313131}
+:root[data-theme="dark"] .nav-item.active:before{background:var(--blue)}
 :root[data-theme="dark"] .nav-icon{color:#d8d8d8}
 :root[data-theme="dark"] .nav-separator{border-top:1px solid #383838}
 :root[data-theme="dark"] .quiet-button{color:#f1f1f1}
@@ -22,7 +23,8 @@
 :root[data-theme="dark"] .key:active{background:#494949}
 :root[data-theme="dark"] .key-fn{background:#262626}
 :root[data-theme="dark"] .key-fn:hover{background:#343434}
-:root[data-theme="dark"] .key-equals{color:#000000}
+:root[data-theme="dark"] .key-equals{background:var(--blue);color:#000000;border-color:var(--blue)}
+:root[data-theme="dark"] .key-equals:hover{background:var(--blue-dark)}
 :root[data-theme="dark"] .tool-key{border:1px solid #383838;background:#282828}
 :root[data-theme="dark"] .tool-key:hover{background:#3e3e3e}
 :root[data-theme="dark"] .keypad-footnote{color:#b9b9b9}
@@ -37,7 +39,7 @@
 :root[data-theme="dark"] .operation-button{border:1px solid #383838;background:#2e2e2e;color:#f1f1f1}
 :root[data-theme="dark"] .operation-button:hover{background:#203346;border-color:#375d80}
 :root[data-theme="dark"] .operation-button.selected{border-color:#325c85;background:#1c344a;color:#97c9f7}
-:root[data-theme="dark"] .primary-button{color:#000000}
+:root[data-theme="dark"] .primary-button{background:var(--blue);color:#000000}
 :root[data-theme="dark"] .primary-button:hover{background:#4aacff}
 :root[data-theme="dark"] .primary-button:active{background:#3ca9ff}
 :root[data-theme="dark"] .form-hint{color:#b1b1b1}

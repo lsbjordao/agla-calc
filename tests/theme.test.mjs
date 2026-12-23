@@ -55,3 +55,10 @@ test('o tema escuro tem contraste legível nas combinações principais', ()=>{
  ];
  for(const [name,fg,bg] of pairs)assert.ok(contrast(fg,bg)>=4.5,`${name}: ${fg} sobre ${bg} = ${contrast(fg,bg).toFixed(2)}`);
 });
+
+test('a tecla = mantém a cor de destaque no tema escuro',async()=>{
+ const {buildDarkCss}=await import('../scripts/build-dark-css.mjs');
+ const css=buildDarkCss('.key{background:#fff;color:#242424}.key:hover{background:#f8f8f8}.key-equals{background:var(--blue);color:#fff;border-color:var(--blue)}.key-equals:hover{background:var(--blue-dark)}');
+ assert.match(css,/\.key-equals\{background:var\(--blue\);color:#000000;border-color:var\(--blue\)\}/);
+ assert.match(css,/\.key-equals:hover\{background:var\(--blue-dark\)\}/);
+});
