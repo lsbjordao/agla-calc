@@ -1,5 +1,6 @@
 /** Configuração das ferramentas de estudo; recebe dados livres, sem gabaritos. */
 import {analyzeConic,equilateralConic} from './conics.js';
+import {CONIC_DATA,CONIC_DATA_FIELDS,conicDataKeys,conicFromElements} from './conic-elements.js';
 import {completeSquare} from './completing-square.js';
 import {conicMetricRelations,conicMetricInputKeys} from './conic-metrics.js';
 import {solveMatrixConditions} from './matrix-conditions.js';
@@ -93,6 +94,24 @@ function compareConics(text){
 export const STUDY_MODES={
  conics:{title:'Cônicas',tag:'Equações e elementos',fields:{
   equation:field('Equação da cônica','(x-4)^2+(y+2)^2=49','Use x e y. Aceita forma reduzida ou geral, frações, parênteses e termo xy. Para relações entre a, b, c e e, use Relações métricas das cônicas.',true),
+  conicData:{...choice('Dados do enunciado','hyperbolaCenterFocusVertex',Object.entries(CONIC_DATA).map(([id,data])=>[id,data.label])),wide:true},
+  elCenter:field('Centro','1, 3','Coordenadas x, y.'),
+  elFocus:field('Foco','6, 3','Coordenadas x, y.'),
+  elFocus2:field('Outro foco','','Coordenadas x, y.'),
+  elVertex:field('Vértice','4, 3','Coordenadas x, y. Na elipse, use um vértice do eixo maior.'),
+  elPoint:field('Ponto A','','Coordenadas x, y.'),
+  elPoint2:field('Ponto B','','Coordenadas x, y.'),
+  elPoint3:field('Ponto C','','Coordenadas x, y.'),
+  elRadius:field('Raio','','Medida positiva. Aceita frações e raízes.'),
+  elA:field('Semieixo a','','Hipérbole: semieixo real. Elipse: semieixo maior.'),
+  elB:field('Semieixo b','','Hipérbole: semieixo imaginário. Elipse: semieixo menor.'),
+  elDirectrix:field('Diretriz','','Equação da reta, como x = 5 ou x + y = 0.'),
+  elTangent:field('Reta tangente','','Equação da reta. O eixo y é x = 0, e o eixo x é y = 0.'),
+  elAsymptote:field('Assíntota','','Equação da reta, como y = 3/4*x + 1.'),
+  elAsymptote2:field('Outra assíntota','','Equação da reta, como y = -3/4*x + 7.'),
+  elLength:field('Comprimento do eixo real','','É a medida 2a, a distância entre os vértices.'),
+  elAxis:choice('Direção do eixo','horizontal',[['horizontal','Horizontal'],['vertical','Vertical'],['oblique','Inclinada (informar vetor)']]),
+  elAxisVector:field('Vetor do eixo','1, 1','Direção do eixo maior ou real, como 1, 1.'),
   quadraticExpression:field('Expressão quadrática','x^2 - 6x','Ex.: x^2 - 6x ou 2x^2 + 8x + 5. Use somente x ou somente y; não inclua = nem um valor para a variável. Aceita frações e raízes.',true),
   metricType:choice('Tipo de cônica','hyperbola',[['hyperbola','Hipérbole'],['ellipse','Elipse'],['circle','Circunferência'],['parabola','Parábola']]),
   metricA:field('Semieixo a (opcional)','','Hipérbole: real. Elipse: maior. Deixe a e b vazios para consultar somente as relações.'),
@@ -105,6 +124,7 @@ export const STUDY_MODES={
   equations:field('Equações para comparar','2x^2+2y^2-4xy-4y+10=0\nx^2+y^2-5x+4y+10=0\n2x^2+y^2-5x+4y+10=0\n2x^2+y^2+xy-5x+4y+10=0\n2x^2-y^2-4xy-5x+4y+10=0','Uma equação por linha; no máximo 10.',true)
  },operations:[
   operation('analyze','Analisar equação',['equation'],raw=>conicFromEquation(raw.equation)),
+  {...operation('fromElements','Equação pelos elementos',CONIC_DATA_FIELDS,raw=>conicFromElements(raw,conicFromEquation)),inputKeys:conicDataKeys},
   operation('completeSquare','Completar quadrado',['quadraticExpression'],raw=>completeSquare(raw.quadraticExpression)),
   {...operation('metricRelations','Relações métricas das cônicas',['metricType','metricA','metricB','metricRadius','metricP'],raw=>conicMetricRelations(raw.metricType,raw.metricA,raw.metricB,{radius:raw.metricRadius,p:raw.metricP})),inputKeys:raw=>conicMetricInputKeys(raw.metricType)},
   operation('tangentParameter','Parâmetro: reta tangente',['tangentConic','tangentLine','tangentSymbol'],raw=>solveTangentParameter(raw.tangentConic,raw.tangentLine,String(raw.tangentSymbol??'').trim()||'k')),

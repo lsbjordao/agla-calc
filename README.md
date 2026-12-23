@@ -18,7 +18,7 @@ The interface is available in English and Brazilian Portuguese, with light and d
 - **Matrices:** determinants, inverses and other matrix operations, with exact results where applicable.
 - **Linear systems:** solve and analyze systems of equations, following the calculation steps.
 - **Analytic geometry:** work with points, distances, lines and planes.
-- **Conic sections:** explore circles, parabolas, ellipses and hyperbolas and their geometric properties.
+- **Conic sections:** explore circles, parabolas, ellipses and hyperbolas and their geometric properties, or find the equation from given elements such as center, focus and vertex.
 - **2D and 3D graphs:** visualize results and explore geometric relationships.
 - **Standard and scientific calculators:** perform everyday calculations within the same application.
 
@@ -175,7 +175,7 @@ A interface está disponível em **português e inglês**, com temas claro e esc
 - **Matrizes:** calcular determinantes, inversas e outras operações de Álgebra Linear, incluindo resultados exatos quando aplicável.
 - **Sistemas lineares:** resolver e analisar sistemas, acompanhando as etapas de cálculo.
 - **Geometria analítica:** estudar pontos, distâncias, retas e planos.
-- **Cônicas:** investigar circunferências, parábolas, elipses e hipérboles, com suas propriedades e representações.
+- **Cônicas:** investigar circunferências, parábolas, elipses e hipérboles, com suas propriedades e representações, ou encontrar a equação a partir de elementos dados, como centro, foco e vértice.
 - **Gráficos 2D e 3D:** visualizar resultados e explorar relações geométricas.
 - **Calculadora padrão e científica:** realizar operações usuais sem sair da aplicação.
 

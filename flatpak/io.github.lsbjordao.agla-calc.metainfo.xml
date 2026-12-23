@@ -72,6 +72,15 @@
   </requires>
 
   <releases>
+    <release version="1.3.0" date="2026-12-23">
+      <description>
+        <p>Find the equation of a conic from its elements.</p>
+        <ul>
+          <li>New operation in Conics: enter the center, foci, vertices, directrix, asymptotes, radius or points and get the equation, step by step</li>
+          <li>Works for circles, ellipses, parabolas and hyperbolas, including slanted ones</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.2.2" date="2026-12-23">
       <description>
         <p>Equations are shown in several forms, one per tab.</p>

@@ -1,7 +1,7 @@
 {
   "name": "agla-calculator",
   "productName": "AGLA Calculator",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "Analytic Geometry and Linear Algebra calculator",
   "author": "Lucas Jordão",
   "license": "MIT",
