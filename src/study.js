@@ -33,6 +33,13 @@ function minus(name,text){return text==='0'?name:isSum(text)?`${name} - (${text}
 function times(coefficient,name,shift){const c=factor(coefficient),inner=minus(name,shift);return inner===name||c===''?`${c}${inner}`:`${c}(${inner})`;}
 const slopeIntercept=(m,n)=>`y = ${factor(m)}x${plus(n)}`;
 const pointSlope=(m,h,k)=>`${minus('y',k)} = ${times(m,'x',h)}`;
+/** ax + by + c = 0 com a > 0 e sem denominadores; slope é a inclinação sem sinal. */
+function generalLine(falling,slope,constant,m,n){
+ const denominator=text=>BigInt(/\/(\d+)$/.exec(text)?.[1]??1),gcd=(a,b)=>b?gcd(b,a%b):a;
+ const p=denominator(m),q=denominator(n),scale=p*q/gcd(p,q);
+ const a=evaluateAlgebra(`${scale}*${slope}`).exactText,c=evaluateAlgebra(`${falling?'-':''}${scale}*(${constant})`).exactText;
+ return a===null||c===null?null:`${factor(a)}x ${falling?'+':'-'} ${factor(String(scale))}y${plus(c)} = 0`;
+}
 /** (x - h)², dividido pelo denominador quando ele não é 1. */
 function squared(name,shift,denominator='1'){const inner=minus(name,shift);return `${inner===name?name:`(${inner})`}²${denominator==='1'?'':`/${grouped(denominator)}`}`;}
 
@@ -68,13 +75,16 @@ export function conicFromEquation(equation){
     both('Vértices',along(`sqrt(${a2})`));both('Focos',along(`sqrt(${c2})`));
     if(classification==='hyperbola'){
      const slope=`sqrt((${horizontal?b2:a2})/(${horizontal?a2:b2}))`;
-     const slopes=['-',''].map(sign=>exact(`${sign}${slope}`)),reducedLines=['+','-'].map((sign,i)=>{const n=exact(`(${k})${sign}${slope}*(${h})`);return slopes[i]===null||n===null?null:slopeIntercept(slopes[i],n);});
-     // Com centro na origem as duas formas coincidem.
-     if(hText==='0'&&kText==='0')both('Assíntotas',reducedLines);
-     else{
-      if(hText!==null&&kText!==null)both('Assíntotas (ponto-inclinação)',slopes.map(m=>m===null?null:pointSlope(m,hText,kText)));
-      both('Assíntotas (y = mx + n)',reducedLines);
+     // Cada forma vira uma aba no resultado.
+     const forms={'Ponto-inclinação':[],Reduzida:[],Geral:[]};
+     for(const sign of ['-','']){
+      const constant=`(${k})${sign==='-'?'+':'-'}${slope}*(${h})`,m=exact(`${sign}${slope}`),n=exact(constant);
+      forms['Ponto-inclinação'].push(m===null||hText===null||kText===null?null:pointSlope(m,hText,kText));
+      forms.Reduzida.push(m===null||n===null?null:slopeIntercept(m,n));
+      forms.Geral.push(m===null||n===null?null:generalLine(sign==='-',slope,constant,m,n));
      }
+     for(const [name,lines] of Object.entries(forms))if(lines.includes(null))delete forms[name];
+     if(Object.keys(forms).length)elements.Assíntotas=forms;
     }
     add(classification==='ellipse'?'Semieixo maior':'Semieixo real',`sqrt(${a2})`);
     add(classification==='ellipse'?'Semieixo menor':'Semieixo imaginário',`sqrt(${b2})`);
