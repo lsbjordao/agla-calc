@@ -124,7 +124,9 @@ export function analyzeConic(coefficients){
   const axis=r1>0?u:v,conjugate=r1>0?v:u;
   const a=Math.sqrt(r1>0?r1:r2),b=Math.sqrt(-(r1>0?r2:r1)),c=Math.hypot(a,b),e=c/a;
   const vertices=pair(center,axis,a),foci=pair(center,axis,c);
-  const asymptotes=[-1,1].map(sign=>{const normal=add(mul(b,axis),mul(sign*a,conjugate));return line(normal,dot(normal,center));});
+  // Rotated axes leave rounding residue where a coefficient is really zero.
+  const settle=([x,y])=>{const tiny=8*Number.EPSILON*Math.max(Math.abs(x),Math.abs(y));return [Math.abs(x)<=tiny?0:x,Math.abs(y)<=tiny?0:y];};
+  const asymptotes=[-1,1].map(sign=>{const normal=settle(add(mul(b,axis),mul(sign*a,conjugate)));return line(normal,dot(normal,center));});
   const directrices=[-1,1].map(sign=>line(axis,dot(axis,center)+sign*a/e));
   scene.paths=[-1,1].map(sign=>sample(-2.4,2.4,t=>add(center,add(mul(sign*a*Math.cosh(t),axis),mul(b*Math.sinh(t),conjugate)))));
   scene.points=[...named('C',[center]),...named('V',vertices),...named('F',foci)];

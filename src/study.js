@@ -17,6 +17,15 @@ const choice=(label,defaultValue,options)=>({label,defaultValue,options});
 const operation=(id,name,keys,run)=>({id,name,keys,run});
 const properties=[['symmetric','Simétrica'],['antisymmetric','Antissimétrica'],['upper','Triangular superior'],['lower','Triangular inferior'],['diagonal','Diagonal'],['none','Sem restrição']];
 
+/** Escreve y = mx + n a partir dos textos exatos de m e n. */
+function slopeIntercept(m,n){
+ const negative=m.startsWith('-'),size=negative?m.slice(1):m;
+ const slope=`${negative?'-':''}${size==='1'?'':/^\d+$/.test(size)?size:`(${size})`}x`;
+ if(n==='0')return `y = ${slope}`;
+ const sum=/ [+-] /.test(n);
+ return `y = ${slope} ${!sum&&n.startsWith('-')?`- ${n.slice(1)}`:sum?`+ (${n})`:`+ ${n}`}`;
+}
+
 export function conicFromEquation(equation){
  const polynomial=equationPolynomial(equation,['x','y'],2);
  const coefficients=['2,0','1,1','0,2','1,0','0,1','0,0'].map(key=>polynomial.get(key)?.toExpression()??'0');
@@ -34,9 +43,19 @@ export function conicFromEquation(equation){
     const x2=`${K}/(${A})`,y2=`${K}/(${C})`,xValue=evaluateAlgebra(x2).value,yValue=evaluateAlgebra(y2).value;
     const horizontal=classification==='ellipse'?xValue>=yValue:xValue>0;
     const a2=horizontal?x2:y2,b2=classification==='ellipse'?(horizontal?y2:x2):`-(${horizontal?y2:x2})`;
+    const c2=`(${a2})${classification==='ellipse'?'-':'+'}(${b2})`,major=horizontal?h:k;
+    const along=distance=>[-1,1].map(sign=>{const moved=`(${major})${sign<0?'-':'+'}(${distance})`;return horizontal?pair(moved,k):pair(h,moved);});
+    const both=(name,values)=>{if(values.every(value=>value!==null))elements[name]=values;};
+    both('Vértices',along(`sqrt(${a2})`));both('Focos',along(`sqrt(${c2})`));
+    if(classification==='hyperbola'){
+     const slope=`sqrt((${horizontal?b2:a2})/(${horizontal?a2:b2}))`;
+     both('Assíntotas',['-','+'].map(sign=>{const m=exact(`${sign==='-'?'-':''}${slope}`),n=exact(`(${k})${sign==='-'?'+':'-'}${slope}*(${h})`);return m===null||n===null?null:slopeIntercept(m,n);}));
+    }
     add(classification==='ellipse'?'Semieixo maior':'Semieixo real',`sqrt(${a2})`);
     add(classification==='ellipse'?'Semieixo menor':'Semieixo imaginário',`sqrt(${b2})`);
+    add('Semidistância focal',`sqrt(${c2})`);
     add('Excentricidade',`sqrt(1${classification==='ellipse'?'-':'+'}(${b2})/(${a2}))`);
+    both('Diretrizes',['-','+'].map(sign=>{const value=exact(`(${major})${sign}(${a2})/sqrt(${c2})`);return value===null?null:`${horizontal?'x':'y'} = ${value}`;}));
    }
   }else if(classification==='parabola'){
    const horizontal=!polynomial.has('2,0'),h=horizontal?`-((${F})-(${E})^2/(4*(${C})))/(${D})`:`-(${D})/(2*(${A}))`,k=horizontal?`-(${E})/(2*(${C}))`:`-((${F})-(${D})^2/(4*(${A})))/(${E})`,p=horizontal?`-(${D})/(4*(${C}))`:`-(${E})/(4*(${A}))`;

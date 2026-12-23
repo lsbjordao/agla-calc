@@ -15,7 +15,7 @@ export function formatLineEquation(line,{normalize=true}={}){
   if(normalized.every((value,i)=>Number.isFinite(value)&&(value!==0||original[i]===0)))[a,b,c]=normalized;
  }
  if(normalize&&(a<0||a===0&&b<0)){a=-a;b=-b;c=-c;}
- const term=(coefficient,variable)=>`${Math.abs(coefficient)===1?'':number(Math.abs(coefficient))}${variable}`;
+ const term=(coefficient,variable)=>`${number(Math.abs(coefficient))==='1'?'':number(Math.abs(coefficient))}${variable}`;
  let equation=a!==0?(a<0?'-':'')+term(a,'x'):'';
  if(b!==0)equation+=(equation?(b>0?' + ':' - '):b<0?'-':'')+term(b,'y');
  if(c!==0)equation+=`${c>0?' + ':' - '}${number(Math.abs(c))}`;
