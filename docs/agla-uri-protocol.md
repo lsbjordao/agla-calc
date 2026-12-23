@@ -33,6 +33,7 @@ Não há backend nem retorno de resultados ao documento.
 | transform | apply | a, b |
 | transform | identify | a |
 | conics | analyze | equation |
+| conics | fromElements | conicData e os campos desse conjunto de dados (ver `CONIC_DATA` em `src/conic-elements.js`); a partir da 1.3.0 |
 | conics | metricRelations | metricType |
 | conics | tangentParameter | tangentConic, tangentLine, tangentSymbol |
 | conics | ellipseEquilateral, hyperbolaEquilateral | nenhum |

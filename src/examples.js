@@ -3,6 +3,7 @@
  * São dados didáticos próprios.
  * Campos não listados recebem o valor padrão do formulário.
  */
+import {CONIC_DATA} from './conic-elements.js';
 export const OPERATION_EXAMPLES={
  vectors:{
   vadd:{a:'1, 2, 3',b:'4, -1, 2'},
@@ -84,6 +85,7 @@ export const OPERATION_EXAMPLES={
  },
  conics:{
   analyze:{equation:'x^2/25+y^2/9=1'},
+  fromElements:{conicData:'hyperbolaCenterFocusVertex',...CONIC_DATA.hyperbolaCenterFocusVertex.example},
   completeSquare:{quadraticExpression:'2x^2 + 8x + 5'},
   metricRelations:{metricType:'ellipse',metricA:'5',metricB:'3'},
   tangentParameter:{tangentConic:'y^2=8x',tangentLine:'y=x+k',tangentSymbol:'k'},

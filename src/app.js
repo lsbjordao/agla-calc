@@ -2,6 +2,7 @@ import * as M from './math.js';
 import {parseFormInputs,formInputKeys} from './inputs.js';
 import {evaluateAlgebra,solveDetailed,inverseStages,rankNullity} from './algebra.js';
 import {drawPlot} from './plot.js';
+import {CONIC_DATA,conicDataKeys} from './conic-elements.js';
 import {circleElements,lineElements,planeElements} from './spatial.js';
 import {Plot3D} from './plot3d.js';
 import {STUDY_MODES,studyInputKeys} from './study.js';
@@ -211,13 +212,25 @@ function setMode(mode,{calculateOnOpen=true}={}){if(!baseModes[mode])return;stat
  document.querySelectorAll('[data-mode]').forEach(b=>{let on=b.dataset.mode===mode;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('sidebar').classList.remove('is-mobile-open');if(analysis)graphicalAnalysis.activate();else if(!calculator)initMode(mode,calculateOnOpen);
  persist();}
 function initMode(mode,calculateOnOpen=true){let cfg=fields[mode],last=state.values[mode]||{};$('input-heading').textContent=tr(mode==='graph3d'?'Objetos em ℝ³':mode==='graph2d'?'Objetos em ℝ²':'Dados de entrada');$('input-subtitle').textContent=tr('Use ponto nos decimais e vírgula entre componentes.');
- const root=$('input-fields');root.replaceChildren();for(const [name,def] of Object.entries(cfg)){const wrapper=document.createElement('div');wrapper.dataset.field=name;wrapper.className='field'+(def.wide?' span-2':'');const label=document.createElement('label');label.textContent=tr(def.label);label.htmlFor=`data-${name}`;const large=def.wide;const control=document.createElement(def.options?'select':large?'textarea':'input');control.id=`data-${name}`;if(def.options)for(const [value,text] of def.options){const option=document.createElement('option');option.value=value;option.textContent=tr(text);control.append(option);}control.value=last[name]??def.defaultValue;control.spellcheck=false;if(large)control.rows=name==='expression'?1:name==='equations'?4:2;else control.autocomplete='off';control.addEventListener('input',()=>{state.values[mode]={...(state.values[mode]||{}),[name]:control.value};if(mode==='conics'&&name==='metricType'&&state.selected[mode]==='metricRelations'){updateOperations();calculate(false);}});wrapper.append(label,control);if(def.help){const hint=document.createElement('span');hint.className='field-help';hint.textContent=tr(def.help);wrapper.append(hint);}root.append(wrapper);}
+ const root=$('input-fields');root.replaceChildren();for(const [name,def] of Object.entries(cfg)){const wrapper=document.createElement('div');wrapper.dataset.field=name;wrapper.className='field'+(def.wide?' span-2':'');const label=document.createElement('label');label.textContent=tr(def.label);label.htmlFor=`data-${name}`;const large=def.wide;const control=document.createElement(def.options?'select':large?'textarea':'input');control.id=`data-${name}`;if(def.options)for(const [value,text] of def.options){const option=document.createElement('option');option.value=value;option.textContent=tr(text);control.append(option);}control.value=last[name]??def.defaultValue;control.spellcheck=false;if(large)control.rows=name==='expression'?1:name==='equations'?4:2;else control.autocomplete='off';control.addEventListener('input',()=>{const previous=state.values[mode]?.[name]??last[name]??def.defaultValue;state.values[mode]={...(state.values[mode]||{}),[name]:control.value};if(mode==='conics'&&name==='metricType'&&state.selected[mode]==='metricRelations'){updateOperations();calculate(false);}if(mode==='conics'&&(name==='conicData'||name==='elAxis')){if(name==='conicData')swapConicExample(previous,control.value);updateOperations();calculate(false);}});wrapper.append(label,control);if(def.help){const hint=document.createElement('span');hint.className='field-help';hint.textContent=tr(def.help);wrapper.append(hint);}root.append(wrapper);}
  const operations=$('operation-list');operations.replaceChildren();const first=ops[mode][0];let chosen=state.selected[mode]||first.id;if(!ops[mode].some(o=>o.id===chosen))chosen=first.id;state.selected[mode]=chosen;
  for(const operation of ops[mode]){const b=document.createElement('button');b.type='button';b.className='operation-button';b.dataset.operation=operation.id;const txt=document.createElement('span');txt.textContent=tr(operation.name);const glyph=document.createElement('span');glyph.className='op-glyph';glyph.textContent=operation.icon;b.append(txt,glyph);b.addEventListener('click',()=>{state.selected[mode]=operation.id;updateOperations();calculate(false);});operations.append(b);}
  updateOperations();if(calculateOnOpen)calculate(false);}
+/** Troca de dados do enunciado: o exemplo acompanha, mas o que a pessoa digitou fica. */
+function swapConicExample(previous,next){
+ const before=CONIC_DATA[previous]?.example??{},after=CONIC_DATA[next].example,untouched=name=>{const value=$(`data-${name}`).value.trim();return !value||value===before[name];};
+ if(!Object.keys(before).every(untouched)){
+  // Sobras de outros exemplos não podem se misturar aos dados da pessoa.
+  const samples=Object.values(CONIC_DATA).map(data=>data.example);
+  for(const name of Object.keys(after))if(!Object.hasOwn(before,name)&&name!=='elAxis'&&samples.some(sample=>sample[name]===$(`data-${name}`).value)){$(`data-${name}`).value='';state.values.conics[name]='';}
+  return;
+ }
+ for(const [name,value] of Object.entries(after)){$(`data-${name}`).value=value;state.values.conics[name]=value;}
+}
 function updateOperations(){document.querySelectorAll('[data-operation]').forEach(b=>{const active=b.dataset.operation===state.selected[state.mode];b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
  const descriptions={
   'conics/completeSquare':'Informe uma expressão quadrática em x ou y. Não é necessário escolher um valor para a variável.',
+  'conics/fromElements':'Escolha o que o enunciado dá e preencha os campos. A calculadora encontra a equação.',
   'conics/metricRelations':'Escolha a cônica para consultar as relações. Preencha as medidas opcionais apenas se forem dadas no enunciado.',
   'spatial/lineEquation':'Informe a equação simétrica ou paramétrica da reta.',
   'constraints/productDimensions':'Informe somente as linhas e colunas de A e B, na ordem A × B.',
@@ -321,7 +334,7 @@ $('scientific-tools').addEventListener('click',e=>{const b=e.target.closest('but
 $('calc-utility').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(b)numAction(b.dataset.action);});
 $('mode-nav').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(b)setMode(b.dataset.mode);});
 $('calculate-button').addEventListener('click',calculate);
-$('example-button').addEventListener('click',()=>{const mode=state.mode,operation=ops[mode]?.find(o=>o.id===state.selected[mode]),example=OPERATION_EXAMPLES[mode]?.[state.selected[mode]]??{};for(const [name,def] of Object.entries(fields[mode]||{}))$(`data-${name}`).value=example[name]??def.defaultValue;delete state.values[mode];updateOperations();calculate(false);toast(operation?`Exemplo de ${operation.name} carregado`:'Exemplo carregado');});
+$('example-button').addEventListener('click',()=>{const mode=state.mode,operation=ops[mode]?.find(o=>o.id===state.selected[mode]),example=mode==='conics'&&operation?.id==='fromElements'?{conicData:$('data-conicData').value,...CONIC_DATA[$('data-conicData').value].example}:OPERATION_EXAMPLES[mode]?.[state.selected[mode]]??{};for(const [name,def] of Object.entries(fields[mode]||{}))$(`data-${name}`).value=example[name]??def.defaultValue;delete state.values[mode];updateOperations();calculate(false);toast(operation?`Exemplo de ${operation.name} carregado`:'Exemplo carregado');});
 function resetResult(){state.lastResult=null;state.scene=null;$('result-title').textContent=tr('Pronto para calcular');const root=$('result-content');root.className='result-placeholder';const icon=document.createElement('div');icon.className='result-placeholder-icon';icon.textContent='=';const p=document.createElement('p');p.append(tr('Preencha os dados e pressione '));const strong=document.createElement('strong');strong.textContent=tr('Calcular');p.append(strong,'.');root.replaceChildren(icon,p);$('result-reuse').hidden=true;$('result-meta').hidden=true;$('copy-result').disabled=true;renderGraph();}
 $('clear-inputs').addEventListener('click',()=>{const mode=state.mode,cleared={};for(const [name,def] of Object.entries(fields[mode]||{})){const control=$(`data-${name}`);if(!control)continue;const value=control.tagName==='SELECT'?def.defaultValue:'';control.value=value;cleared[name]=value;}state.values[mode]=cleared;updateOperations();resetResult();const first=[...$('input-fields').querySelectorAll('input,textarea')].find(control=>!control.disabled&&!control.closest('[hidden]'));first?.focus();toast('Dados de entrada limpos');});
 $('copy-result').addEventListener('click',async()=>{const str=state.lastResult?(state.lastResult.exactInput??M.formatValue(state.lastResult.exactElements??state.lastResult.value)):'';try{await navigator.clipboard.writeText(str);toast('Resultado copiado');}catch{toast('Não foi possível copiar automaticamente');}});
@@ -397,6 +410,10 @@ function applyDeepLink(link,initial=false){
    evaluateAlgebra(link.inputs.expression,{A:link.inputs.a,B:link.inputs.b,C:link.inputs.c});
   }else if(link.mode==='conics'){
    if(link.operation==='analyze')equationPolynomial(link.inputs.equation,['x','y'],2);
+   if(link.operation==='fromElements'){
+    const expected=conicDataKeys(link.inputs);
+    if(!Object.hasOwn(CONIC_DATA,link.inputs.conicData)||expected.length!==Object.keys(link.inputs).length||expected.some(key=>!Object.hasOwn(link.inputs,key)))throw new Error('data');
+   }
    if(link.operation==='metricRelations'&&!['ellipse','hyperbola','circle','parabola'].includes(link.inputs.metricType))throw new Error('type');
    if(link.operation==='tangentParameter'){
     const symbol=link.inputs.tangentSymbol;

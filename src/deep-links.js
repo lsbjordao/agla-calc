@@ -6,7 +6,7 @@ export const DEEP_LINK_OPERATIONS={
  vectors:{dot:['a','b'],norm:['a'],angle:['a','b'],triple:['a','b','c'],cross:['a','b'],proj:['a','b']},
  systems:{solve:['a','b'],consistency:['a'],discuss:['paramEquations','parameter'],cramer:['equations']},
  transform:{apply:['a','b'],identify:['a']},
- conics:{analyze:['equation'],metricRelations:['metricType'],tangentParameter:['tangentConic','tangentLine','tangentSymbol'],ellipseEquilateral:[],hyperbolaEquilateral:[]},
+ conics:{analyze:['equation'],fromElements:['conicData'],metricRelations:['metricType'],tangentParameter:['tangentConic','tangentLine','tangentSymbol'],ellipseEquilateral:[],hyperbolaEquilateral:[]},
  constraints:{complete:['a','propertyA','b','propertyB','expression'],dimensions:['nRows','nCols','pCols'],expressionDeterminant:['exprOrder','exprDetA','exprDet']},
  parameters:{
   orthogonal:['u','vectorV','symbol'],coplanar:['u','vectorV','w','symbol'],
@@ -29,7 +29,7 @@ export const DEEP_LINK_OPERATIONS={
 };
 
 // Campos que podem ser omitidos (quando presentes, seguem as mesmas regras dos obrigatórios).
-export const DEEP_LINK_OPTIONAL={constraints:{expressionDeterminant:['exprDetB','exprDetC','exprSymmetric']}};
+export const DEEP_LINK_OPTIONAL={conics:{fromElements:['elCenter','elFocus','elFocus2','elVertex','elPoint','elPoint2','elPoint3','elRadius','elA','elB','elDirectrix','elTangent','elAsymptote','elAsymptote2','elLength','elAxis','elAxisVector']},constraints:{expressionDeterminant:['exprDetB','exprDetC','exprSymmetric']}};
 
 const fail=()=>{throw new Error('Link de cálculo inválido ou não suportado.');};
 const bytes=value=>new TextEncoder().encode(value).length;
