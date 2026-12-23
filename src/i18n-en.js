@@ -1100,6 +1100,8 @@ export const EN={
  "Usar tema escuro":"Use dark theme",
  "Usar tema claro":"Use light theme",
  "Versão do aplicativo":"App version",
+ "Banco de questões":"Question bank",
+ "Abrir as questões para estudo no navegador":"Open the practice questions in the browser",
  "‖u‖ = {0} e ‖v‖ = {1}. {2}":"‖u‖ = {0} and ‖v‖ = {1}. {2}",
  "{0} = {1}: A = [ {2} ], b = ({3}). {4}":"{0} = {1}: A = [ {2} ], b = ({3}). {4}",
  // Análise gráfica

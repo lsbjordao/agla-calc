@@ -119,6 +119,8 @@ function darkRule({selector,body},bases=new Map()){
  const out=[];
  for(const [prop,value] of decls){
   if(prop in FIXED&&selector.trim().startsWith(':root')){out.push(`${prop}:${FIXED[prop]}`);continue;}
+  // Repete o fundo e a borda de destaque: sem isso, a versão escura da regra base (.key) venceria.
+  if(onAccent&&/^(background|border)/.test(prop)&&/^var\(--blue(-dark)?\)$/.test(value)){out.push(`${prop}:${value}`);continue;}
   if(!COLOR.test(value)){COLOR.lastIndex=0;continue;}
   COLOR.lastIndex=0;
   if(prop==='background'&&/^(html|body)$/.test(selector.split(',')[0].trim())){out.push(`${prop}:#191919`);continue;}
