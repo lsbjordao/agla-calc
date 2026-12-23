@@ -2,6 +2,7 @@ import * as M from './math.js';
 import {parseFormInputs,formInputKeys} from './inputs.js';
 import {evaluateAlgebra,solveDetailed,inverseStages,rankNullity} from './algebra.js';
 import {drawPlot} from './plot.js';
+import {circleElements,lineElements,planeElements} from './spatial.js';
 import {Plot3D} from './plot3d.js';
 import {STUDY_MODES,studyInputKeys} from './study.js';
 import {OPERATION_EXAMPLES} from './examples.js';
@@ -64,6 +65,8 @@ const rankNullityResponse=rawA=>{
 };
 const degrees=n=>n*180/Math.PI;
 const matrix2=A=>{if(A.length!==2||A[0].length!==2)throw new M.GaalError('Esta operação exige uma matriz 2×2.');return A;};
+// Usa os textos digitados, para manter frações e raízes exatas.
+const withForms=(result,build,...raws)=>({...result,...build(...raws.map(raw=>M.numberParts(String(raw??'').trim().replace(/^\[/,'').replace(/\]$/,'')).join(',')))});
 const planeFrom=(a,b,c)=>{const p=M.plane3(assert3(a),assert3(b),assert3(c));return {point:a,normal:p.normal,name:'Plano ABC',equation:p};};
 function vectorClassification(a,b){
  const r=M.classifyVectors(a,b),yesNo=value=>value?'Sim':'Não';
@@ -144,10 +147,10 @@ const ops={
  geometry:[
  op('distance','Distância AB','↔',({a,b})=>response(M.distance(a,b),'Distância euclidiana',scenePoints(a,b))),
  op('midpoint','Ponto médio','½',({a,b})=>{const v=M.midpoint(a,b),s=scenePoints(a,b);s.points.push({name:'M',xy:v.slice(0,2),xyz:pad3(v),color:'#0c8c65'});return response(v,'M = (A + B)/2',s);}),
- op('line','Reta por A e B','↗',({a,b})=>{const v=M.line2(assert2(a),assert2(b)),s=scenePoints(a,b);s.lines=[v];return response({A:v.a,B:v.b,C:v.c},'Equação Ax + By + C = 0',s,'2d');}),
+ op('line','Reta por A e B','↗',({a,b,raw})=>{const v=M.line2(assert2(a),assert2(b)),s=scenePoints(a,b);s.lines=[v];return withForms(response({general:[v.a,v.b,v.c]},'Equação Ax + By + C = 0',s,'2d'),lineElements,raw.a,raw.b);}),
  op('area','Área do triângulo ABC','△',({a,b,c})=>{const v=M.triangleArea(a,b,c),s=scenePoints(a,b,c);s.polygons=[[a,b,c]];return response(v,'Área do triângulo nos planos 2D ou 3D',s);}),
- op('plane','Plano por A, B e C','▱',({a,b,c})=>{const p=planeFrom(a,b,c),s=scenePoints(a,b,c);s.planes=[p];return response(p.equation,'Equação n · x + d = 0',s,'3d');}),
- op('circle','Circunferência ABC','○',({a,b,c})=>{const x=M.circle3(assert2(a),assert2(b),assert2(c)),s=scenePoints(a,b,c);s.circles=[x];return response(x,'Circunferência que passa por A, B e C',s,'2d');})
+ op('plane','Plano por A, B e C','▱',({a,b,c,raw})=>{const p=planeFrom(a,b,c),s=scenePoints(a,b,c);s.planes=[p];return withForms(response(p.equation,'Equação n · x + d = 0',s,'3d'),planeElements,raw.a,raw.b,raw.c);}),
+ op('circle','Circunferência ABC','○',({a,b,c,raw})=>{const x=M.circle3(assert2(a),assert2(b),assert2(c)),s=scenePoints(a,b,c);s.circles=[x];return withForms(response(x,'Circunferência que passa por A, B e C',s,'2d'),circleElements,raw.a,raw.b,raw.c);})
  ],
  transform:[
  op('apply','Transformar vetor Tv','↗',({a,b})=>{matrix2(a);assert2(b);const x=M.matvec(a,b);return response(x,'Imagem do vetor pela transformação T',transformScene(a,b,x),'2d');}),
@@ -163,15 +166,15 @@ const ops={
  graph2d:[
  op('points','Pontos A, B e C','•',({a,b,c})=>{assert2(a);assert2(b);assert2(c);return response({A:a,B:b,C:c},'Pontos no plano',scenePoints(a,b,c),'2d');}),
  op('vectors','Vetores OA, OB e OC','↗',({a,b,c})=>{assert2(a);assert2(b);assert2(c);const s={vectors:[{name:'OA',xy:a,xyz:pad3(a)},{name:'OB',xy:b,xyz:pad3(b)},{name:'OC',xy:c,xyz:pad3(c)}]};return response({OA:a,OB:b,OC:c},'Vetores com origem (0,0)',s,'2d');}),
- op('line','Reta AB','/',({a,b})=>{const l=M.line2(assert2(a),assert2(b)),s=scenePoints(a,b);s.lines=[l];return response({A:l.a,B:l.b,C:l.c},'Ax + By + C = 0',s,'2d');}),
+ op('line','Reta AB','/',({a,b,raw})=>{const l=M.line2(assert2(a),assert2(b)),s=scenePoints(a,b);s.lines=[l];return withForms(response({general:[l.a,l.b,l.c]},'Ax + By + C = 0',s,'2d'),lineElements,raw.a,raw.b);}),
  op('triangle','Triângulo ABC','△',({a,b,c})=>{const s=scenePoints(a,b,c);s.polygons=[[a,b,c]];return response(M.triangleArea(assert2(a),assert2(b),assert2(c)),'Área da região triangular',s,'2d');}),
- op('circle','Circunferência ABC','○',({a,b,c})=>{const circ=M.circle3(assert2(a),assert2(b),assert2(c)),s=scenePoints(a,b,c);s.circles=[circ];return response(circ,'Centro e raio da circunferência',s,'2d');})
+ op('circle','Circunferência ABC','○',({a,b,c,raw})=>{const circ=M.circle3(assert2(a),assert2(b),assert2(c)),s=scenePoints(a,b,c);s.circles=[circ];return withForms(response(circ,'Centro e raio da circunferência',s,'2d'),circleElements,raw.a,raw.b,raw.c);})
  ],
  graph3d:[
  op('points','Pontos A, B e C','•',({a,b,c})=>{assert3(a);assert3(b);assert3(c);return response({A:a,B:b,C:c},'Pontos no espaço ℝ³',scenePoints(a,b,c),'3d');}),
  op('vectors','Vetores OA, OB e OC','↗',({a,b,c})=>{[a,b,c].forEach(assert3);const s={vectors:[{name:'OA',xyz:a,xy:a.slice(0,2)},{name:'OB',xyz:b,xy:b.slice(0,2)},{name:'OC',xyz:c,xy:c.slice(0,2)}]};return response({OA:a,OB:b,OC:c},'Vetores com origem (0,0,0)',s,'3d');}),
- op('line','Reta AB','/',({a,b})=>{[a,b].forEach(assert3);const v=M.vsub(b,a);if(M.norm(v)===0)throw new M.GaalError('A e B precisam ser pontos distintos.');const s=scenePoints(a,b);s.lines3d=[{point:a,direction:v,name:'Reta AB'}];return response({ponto:a,direcao:v},'Forma paramétrica: A + t(B − A)',s,'3d');}),
- op('plane','Plano ABC','▱',({a,b,c})=>{const p=planeFrom(a,b,c),s=scenePoints(a,b,c);s.planes=[p];return response(p.equation,'Plano definido por três pontos não colineares',s,'3d');}),
+ op('line','Reta AB','/',({a,b,raw})=>{[a,b].forEach(assert3);const v=M.vsub(b,a);if(M.norm(v)===0)throw new M.GaalError('A e B precisam ser pontos distintos.');const s=scenePoints(a,b);s.lines3d=[{point:a,direction:v,name:'Reta AB'}];return withForms(response({ponto:a,direcao:v},'Forma paramétrica: A + t(B − A)',s,'3d'),lineElements,raw.a,raw.b);}),
+ op('plane','Plano ABC','▱',({a,b,c,raw})=>{const p=planeFrom(a,b,c),s=scenePoints(a,b,c);s.planes=[p];return withForms(response(p.equation,'Plano definido por três pontos não colineares',s,'3d'),planeElements,raw.a,raw.b,raw.c);}),
  op('triangle','Triângulo ABC','△',({a,b,c})=>{const s=scenePoints(a,b,c);return response(M.triangleArea(assert3(a),assert3(b),assert3(c)),'Área calculada por ‖AB × AC‖/2',s,'3d');}),
  op('cross','Produto vetorial AB × AC','×',({a,b,c})=>{[a,b,c].forEach(assert3);const v=M.cross(M.vsub(b,a),M.vsub(c,a));const s=scenePoints(a,b,c);s.vectors=[{name:'n',xyz:v,xy:v.slice(0,2),color:'#0c8c65'}];return response(v,'Normal ao plano ABC',s,'3d');})
  ]
@@ -234,23 +237,24 @@ function calculate(record=true){if(!ops[state.mode])return;waitingForDeepLinkCal
   renderResult(operation,out);renderGraph();}
  catch(err){state.scene=null;state.lastResult=null;renderError(tr(err.message));$('visual-card').hidden=true;}}
 function renderError(message){$('result-title').textContent=tr('Não foi possível calcular');const p=document.createElement('div');p.className='result-error';p.textContent=message;$('result-content').replaceChildren(p);$('result-reuse').hidden=true;$('result-meta').hidden=true;$('copy-result').disabled=true;}
-const resultLabels={solucao:'Solução',solucaoUnica:'Solução única (SPD)',infinitasSolucoes:'Infinitas soluções (SPI)',impossivel:'Impossível (SI)',fatorDeProporcao:'Fator: det pedido ÷ det conhecido',matrizParaDigitar:'Matriz M (para digitar, por linhas)',coordenadasDeV:'Coordenadas de v na base {u₁, u₂}',classification:'Classificação',tipo:'Tipo',orientacao:'Orientação',centro:'Centro',raio:'Raio',vertices:'Vértices',vertice:'Vértice',foco:'Foco',focos:'Focos',diretriz:'Diretriz',diretrizes:'Diretrizes',excentricidade:'Excentricidade',semieixoMaior:'Semieixo maior',semieixoMenor:'Semieixo menor',semieixoReal:'Semieixo real',semieixoImaginario:'Semieixo imaginário',semidistanciaFocal:'Semidistância focal',distanciaFocal:'Distância focal',parametro:'Parâmetro',eixo:'Eixo',eixoMaior:'Direção do eixo maior',eixoReal:'Direção do eixo real',sentidoAbertura:'Sentido da abertura',assintotas:'Assíntotas',point:'Ponto',points:'Pontos',direction:'Direção',parametric:'Forma paramétrica',symmetric:'Forma simétrica',general:'Coeficientes da forma geral',generalEquation:'Forma geral',discriminant:'Discriminante',assignments:'Valores encontrados',resolvedA:'Matriz A após substituição',resolvedB:'Matriz B após substituição',directedVector:'Vetor v construído',exactDirectedVector:'Forma exata de v',vectorAngleDegrees:'Ângulo entre os vetores diretores (graus)',conditions:'Condições sobre o parâmetro',pontosDeTangencia:'Pontos de tangência',descricao:'Descrição',comprimentos:'Comprimentos',angulos:'Ângulos',fatorDeArea:'Fator de área',quadrado:'Imagem de um quadrado',valorDaExpressao:'Valor da expressão'};
+const resultLabels={ponto:'Ponto',center:'Centro',radius:'Raio',normal:'Vetor normal',d:'Termo independente d',direcao:'Direção',solucao:'Solução',solucaoUnica:'Solução única (SPD)',infinitasSolucoes:'Infinitas soluções (SPI)',impossivel:'Impossível (SI)',fatorDeProporcao:'Fator: det pedido ÷ det conhecido',matrizParaDigitar:'Matriz M (para digitar, por linhas)',coordenadasDeV:'Coordenadas de v na base {u₁, u₂}',classification:'Classificação',tipo:'Tipo',orientacao:'Orientação',centro:'Centro',raio:'Raio',vertices:'Vértices',vertice:'Vértice',foco:'Foco',focos:'Focos',diretriz:'Diretriz',diretrizes:'Diretrizes',excentricidade:'Excentricidade',semieixoMaior:'Semieixo maior',semieixoMenor:'Semieixo menor',semieixoReal:'Semieixo real',semieixoImaginario:'Semieixo imaginário',semidistanciaFocal:'Semidistância focal',distanciaFocal:'Distância focal',parametro:'Parâmetro',eixo:'Eixo',eixoMaior:'Direção do eixo maior',eixoReal:'Direção do eixo real',sentidoAbertura:'Sentido da abertura',assintotas:'Assíntotas',point:'Ponto',points:'Pontos',direction:'Direção',parametric:'Forma paramétrica',symmetric:'Forma simétrica',general:'Coeficientes da forma geral',generalEquation:'Forma geral',discriminant:'Discriminante',assignments:'Valores encontrados',resolvedA:'Matriz A após substituição',resolvedB:'Matriz B após substituição',directedVector:'Vetor v construído',exactDirectedVector:'Forma exata de v',vectorAngleDegrees:'Ângulo entre os vetores diretores (graus)',conditions:'Condições sobre o parâmetro',pontosDeTangencia:'Pontos de tangência',descricao:'Descrição',comprimentos:'Comprimentos',angulos:'Ângulos',fatorDeArea:'Fator de área',quadrado:'Imagem de um quadrado',valorDaExpressao:'Valor da expressão'};
 const classificationLabels={parallel:'Paralelos distintos',coincident:'Coincidentes',intersecting:'Concorrentes',skew:'Reversas',tangent:'Tangente',secant:'Secante',disjoint:'Sem interseção',unique:'Interseção única',none:'Sem solução',infinite:'Infinitas soluções',finite:'Soluções isoladas',all:'Identidade com condições de domínio'};
 Object.assign(resultLabels,{anguloEntreRetas:'Ângulo entre as retas (graus)',produtoEscalar:'Produto escalar',diretoresOrtogonais:'Diretores ortogonais',retasPerpendiculares:'Retas perpendiculares'});
 const resultLabel=key=>tr(resultLabels[key]??key.replace(/([a-z])([A-Z])/g,'$1 $2'));
-const FORM_KEY='gaal-line-form-v1';
-/** As mesmas retas em várias formas, uma por aba. A última aba escolhida fica lembrada. */
+const formBlocks=['Assíntotas','Equação da cônica','Equação da reta','Equação do plano','Equação da circunferência'];
+let formBlockCount=0;
+/** A mesma equação em várias formas, uma por aba. A última aba escolhida em cada tipo fica lembrada. */
 function formTabs(forms,name){
- const names=Object.keys(forms),box=document.createElement('div'),tabs=document.createElement('div'),panel=document.createElement('pre');
- let saved=null;try{saved=localStorage.getItem(FORM_KEY);}catch{}
+ const names=Object.keys(forms),storageKey=`gaal-form-v1:${name}`,id=`form-${++formBlockCount}`,box=document.createElement('div'),tabs=document.createElement('div'),panel=document.createElement('pre');
+ let saved=null;try{saved=localStorage.getItem(storageKey);}catch{}
  box.className='form-tabs';tabs.className='form-tab-list';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',resultLabel(name));
- panel.className='result-block';panel.id='form-panel';panel.tabIndex=0;panel.setAttribute('role','tabpanel');
- const buttons=names.map((form,i)=>{const button=document.createElement('button');button.type='button';button.id=`form-tab-${i}`;button.className='form-tab';button.textContent=tr(form);button.setAttribute('role','tab');button.setAttribute('aria-controls',panel.id);button.addEventListener('click',()=>{show(i);try{localStorage.setItem(FORM_KEY,form);}catch{}});return button;});
+ panel.className='result-block';panel.id=`${id}-panel`;panel.tabIndex=0;panel.setAttribute('role','tabpanel');
+ const buttons=names.map((form,i)=>{const button=document.createElement('button');button.type='button';button.id=`${id}-tab-${i}`;button.className='form-tab';button.textContent=isEnglish&&form==='Reduzida'&&/cônica|circunferência/.test(name)?'Standard':tr(form);button.setAttribute('role','tab');button.setAttribute('aria-controls',panel.id);button.addEventListener('click',()=>{show(i);try{localStorage.setItem(storageKey,form);}catch{}});return button;});
  const show=index=>{buttons.forEach((button,i)=>{button.setAttribute('aria-selected',String(i===index));button.tabIndex=i===index?0:-1;});panel.setAttribute('aria-labelledby',buttons[index].id);panel.textContent=forms[names[index]].join('\n');};
  tabs.addEventListener('keydown',event=>{const at=buttons.indexOf(document.activeElement),last=buttons.length-1,next={ArrowRight:at===last?0:at+1,ArrowLeft:at===0?last:at-1,Home:0,End:last}[event.key];if(at<0||next===undefined)return;event.preventDefault();buttons[next].focus();buttons[next].click();});
  tabs.append(...buttons);box.append(tabs,panel);show(Math.max(0,names.indexOf(saved)));return box;
 }
-function resultElement(v,depth=0,key=''){if(key==='Assíntotas'&&v&&!Array.isArray(v)&&typeof v==='object')return formTabs(v,key);v=presentLineResult(v,key);if(v===null||v===undefined){let x=document.createElement('p');x.className='result-muted';x.textContent=tr('Sem solução');return x;}
+function resultElement(v,depth=0,key=''){if(formBlocks.includes(key)&&v&&!Array.isArray(v)&&typeof v==='object')return formTabs(v,key);v=presentLineResult(v,key);if(v===null||v===undefined){let x=document.createElement('p');x.className='result-muted';x.textContent=tr('Sem solução');return x;}
  if(typeof v==='number'||typeof v==='string'||typeof v==='boolean'){const p=document.createElement('div');p.className=depth?'result-sub':'result-primary';p.textContent=typeof v==='number'?M.fmt(v):tr(String(v));return p;}
  if(Array.isArray(v)){
   const scalar=value=>typeof value==='number'||typeof value==='string';
@@ -291,7 +295,7 @@ function renderStages(stages,root){
  details.append(list);root.append(details);
 }
 function renderResult(operation,out){$('result-title').textContent=tr(operation.name);const root=$('result-content');root.className='';root.replaceChildren();
- if(out.exactElements){const kind=document.createElement('p');kind.className='result-summary';kind.textContent=(isEnglish?[out.value.orientacao,out.value.tipo]:[out.value.tipo,out.value.orientacao]).filter(Boolean).map(tr).join(' ');root.append(kind);const label=document.createElement('div');label.className='result-label';label.textContent=tr('Elementos exatos');root.append(label,resultElement(out.exactElements));const details=document.createElement('details');details.className='learning-stages';const summary=document.createElement('summary');summary.textContent=tr('Todos os elementos e aproximações decimais');details.append(summary,resultElement(out.value));root.append(details);}
+ if(out.exactElements){const kind=document.createElement('p');kind.className='result-summary';kind.textContent=(isEnglish?[out.value.orientacao,out.value.tipo]:[out.value.tipo,out.value.orientacao]).filter(Boolean).map(tr).join(' ');if(kind.textContent)root.append(kind);const label=document.createElement('div');label.className='result-label';label.textContent=tr(out.approximateElements?'Elementos aproximados':'Elementos exatos');root.append(label,resultElement(out.exactElements));const details=document.createElement('details');details.className='learning-stages';const summary=document.createElement('summary');summary.textContent=tr('Todos os elementos e aproximações decimais');details.append(summary,resultElement(out.value));root.append(details);}
  else if(out.exactText){const label=document.createElement('div');label.className='result-label';label.textContent=tr('Resultado exato');root.append(label,exactElement(tr(out.exactText),out.value));
   if(typeof out.value==='number'||Array.isArray(out.value)){const decimal=document.createElement('div');decimal.className='result-label';decimal.textContent=tr('Aproximação decimal');const result=resultElement(out.value);result.classList.add('result-approximation');root.append(decimal,result);}
  }else{root.append(resultElement(out.value));const exact=out.exact!==false&&!Object.hasOwn(out,'exactText')&&(typeof out.value==='number'||Array.isArray(out.value))?M.exactText(out.value):null;if(exact){const t=document.createElement('div');t.className='result-label';t.textContent=tr('Forma exata (reconhecida numericamente)');root.append(t,exactElement(exact,out.value));}}
@@ -302,7 +306,7 @@ function renderResult(operation,out){$('result-title').textContent=tr(operation.
  if(out.stages?.length&&out.extra){extraRoot=document.createElement('details');extraRoot.className='learning-stages';const summary=document.createElement('summary');summary.textContent=tr('Classificação e verificação');extraRoot.append(summary);root.append(extraRoot);}
  if(out.extra){for(const [key,val] of Object.entries(out.extra)){if(['normalizedDiscriminant','classification','roots','exactRoots','symbol'].includes(key)||val===null||val===undefined||Array.isArray(val)&&val.length===0)continue;const title=document.createElement('div');title.className='result-label';title.textContent=resultLabel(key);extraRoot.append(title);
   if(key==='steps'&&Array.isArray(val)){title.textContent=tr('Passo a passo');const list=document.createElement('ol');list.className='result-steps-list';val.slice(0,100).forEach(step=>{const li=document.createElement('li');li.textContent=tr(step);list.append(li);});extraRoot.append(list);}else extraRoot.append(resultElement(val,1));}}
- $('result-meta').hidden=false;$('result-meta').textContent=tr(out.metadata??(out.exactElements?'Cálculo local · elementos exatos · gráfico aproximado':out.exactText||out.exact?'Cálculo local · aritmética exata · decimal aproximado':'Cálculo local · dupla precisão · resultados aproximados'));$('copy-result').disabled=false;}
+ $('result-meta').hidden=false;$('result-meta').textContent=tr(out.metadata??(out.exactElements&&!out.approximateElements?'Cálculo local · elementos exatos · gráfico aproximado':out.exactText||out.exact?'Cálculo local · aritmética exata · decimal aproximado':'Cálculo local · dupla precisão · resultados aproximados'));$('copy-result').disabled=false;}
 // Gráfico 2D e Gráfico 3D têm dimensão fixa: o seletor 2D/3D só aparece nos demais modos.
 const fixedGraphView={graph2d:'2d',graph3d:'3d'};
 function changeGraph(view){view=fixedGraphView[state.mode]??view;$('graph-switch').hidden=Boolean(fixedGraphView[state.mode]);state.graph=view;$('view-2d').classList.toggle('selected',view==='2d');$('view-3d').classList.toggle('selected',view==='3d');$('view-2d').setAttribute('aria-pressed',String(view==='2d'));$('view-3d').setAttribute('aria-pressed',String(view==='3d'));$('plot').toggleAttribute('hidden',view!=='2d');$('plot-3d').hidden=view!=='3d';$('visual-caption').textContent=tr(view==='2d'?`Plano coordenado ${(state.scene?.axisLabels??['x','y']).join('–')}`:'Espaço cartesiano x–y–z');$('graph-note').textContent=tr(view==='2d'?'Arraste para deslocar · roda do mouse para zoom.':'Arraste para girar · roda do mouse para zoom.');if(state.scene){if(view==='2d')drawPlot($('plot'),{...state.scene,view:state.plotView});else app3d.setScene(state.scene);}}

@@ -80,10 +80,13 @@ test('Q62 e planos coincidentes/intersecantes classificam sem divisões por zero
 test('reta por dois pontos oferece formas geral e simétrica e fixa coordenadas sem dividir por zero',()=>{
  const a=S.lineThroughPoints('1,2','3,-1');
  assert.deepEqual(a.value.direction,[2,-3]);
- assert.match(a.value.symmetric,/\(x - 1\)\/\(2\).*\(y - 2\)\/\(-3\)/);
+ assert.deepEqual(a.exactElements['Equação da reta'],{
+  Geral:['3x + 2y - 7 = 0'],Reduzida:['y = -(3/2)x + 7/2'],'Ponto-inclinação':['y - 2 = -(3/2)(x - 1)'],
+  Paramétrica:['x = 1 + 2t','y = 2 - 3t'],Simétrica:['(x - 1)/2 = (y - 2)/(-3)'],
+ });
  assert.deepEqual(a.value.general,[3,2,-7]);
  const b=S.lineThroughPoints('1,2,3','1,4,3');
- assert.match(b.value.symmetric,/x = 1/);assert.match(b.value.symmetric,/z = 3/);
+ assert.deepEqual(b.exactElements['Equação da reta'],{Paramétrica:['x = 1','y = 2 + 2t','z = 3'],Geral:['x - 1 = 0','z - 3 = 0']});
  assert.deepEqual(b.value.general,[[2,0,0,-2],[0,0,2,-6]]);
 });
 test('reta e circunferência calculam tangência, secância e ausência de pontos',()=>{

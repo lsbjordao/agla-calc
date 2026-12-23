@@ -221,7 +221,7 @@ test('assíntotas de xy=1 saem sem resíduo de arredondamento',()=>{
 });
 
 test('equação reduzida das cônicas',()=>{
- const reduced=equation=>conicFromEquation(equation).exactElements['Equação reduzida'];
+ const reduced=equation=>conicFromEquation(equation).exactElements['Equação da cônica'].Reduzida[0];
  for(const [equation,expected] of [
   ['x^2-4y^2-2x-16y-19=0','(x - 1)²/4 - (y + 2)² = 1'],
   ['9y^2-16x^2=144','y²/16 - x²/9 = 1'],
@@ -242,7 +242,7 @@ test('equação reduzida e assíntotas ponto-inclinação representam a mesma c�
  for(const equation of ['2x^2-3y^2+5x-7y=11','5y^2-2x^2+3y+x=4','3x^2+5y^2-7x+2y=9','x^2/3+y^2/7=1/4','2x^2+2y^2-3x+5y=1','3x^2-5x+2y=7','-2y^2+3y+5x=1','x^2-2*sqrt(5)*x-y^2=1','x^2-2*(1+sqrt(5))*x+y^2=1']){
   const {value,exactElements}=conicFromEquation(equation),[left,right]=equation.split('=');
   const original=(x,y)=>{const f=side=>evaluateAlgebra(side.replace(/(\d)(?=[xy])/g,'$1*').replace(/x/g,`(${x})`).replace(/y/g,`(${y})`)).value;return f(left)-f(right);};
-  const text=exactElements['Equação reduzida'];assert.ok(text,equation);
+  const text=exactElements['Equação da cônica'].Reduzida[0];assert.ok(text,equation);
   const pairs=points.map(([x,y])=>[original(x,y),difference(text,x,y)]),[p,q]=pairs.find(([p])=>Math.abs(p)>.1);
   for(const [a,b] of pairs)assert.ok(Math.abs(a*q-b*p)<1e-7*(1+Math.abs(p*q)),`${equation}: ${text}`);
   for(const line of [...exactElements.Assíntotas?.['Ponto-inclinação']??[],...exactElements.Assíntotas?.Geral??[]]){
