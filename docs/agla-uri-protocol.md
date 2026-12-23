@@ -151,9 +151,9 @@ Os links HTTPS exigem que esta implementação seja publicada na versão web.
   de compartilhamento nem edição inglesa completa.
 - O Flatpak instalado foi testado em X11 com `xdg-open` e com uma segunda
   ativação enquanto a aplicação já estava aberta. Wayland ainda não foi testado.
-- O manifesto AppX não declara ainda `windows.protocol`; o pacote da Store não
-  deve ser considerado compatível até implementar e testar essa declaração
-  no pacote instalado, incluindo atualização e desinstalação.
+- A partir da 1.1.0, o pacote da Store declara `windows.protocol` para `agla`
+  (`protocols` em `desktop/electron-builder.config.cjs`). Falta testar a abertura
+  no pacote instalado, incluindo atualização e desinstalação. A 1.0.3 não abre links.
 - O HTML e os `href` foram verificados, mas leitores PDF e cliques em links
   dentro de outros aplicativos ainda não foram validados.
 - Não há detecção da aplicação instalada nem registro de esquema por PWA.

@@ -79,9 +79,53 @@ Use **Ctrl+K** to search for operations, **PT / EN** to switch languages, and th
 | --- | --- |
 | Web | [Open AGLA Calculator](https://lsbjordao.github.io/agla-calc/) |
 | Windows | [Microsoft Store](https://apps.microsoft.com/detail/9p5jbktgdqxd) |
-| Linux | [GitHub Releases](https://github.com/lsbjordao/agla-calc/releases) |
+| Linux | [Flatpak package](https://github.com/lsbjordao/agla-calc/releases/latest) ([how to install](#installing-on-linux)) |
 
 The web application can also be installed as a PWA in supported browsers. Linux Flatpak packages are distributed through this repository; AGLA Calculator is not published on Flathub.
+
+#### Installing on Linux
+
+The package works on any distribution with Flatpak. Run the commands below in a terminal.
+
+1. **Install Flatpak**, if you do not have it yet. Fedora already includes it.
+
+   ```bash
+   sudo apt install flatpak      # Debian, Ubuntu, Linux Mint
+   sudo pacman -S flatpak        # Arch, Manjaro
+   ```
+
+   If you have just installed Flatpak, log out and back in so that new applications appear in the menu.
+
+2. **Add Flathub.** The calculator itself is not there, but the runtime it needs is.
+
+   ```bash
+   flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+   ```
+
+3. **Download and install the calculator** (about 90 MB, plus the runtime the first time).
+
+   ```bash
+   wget https://github.com/lsbjordao/agla-calc/releases/latest/download/agla-calculator-x86_64.flatpak
+   flatpak install --user ./agla-calculator-x86_64.flatpak
+   ```
+
+   On ARM computers, replace `x86_64` with `aarch64` in both commands. If you are not sure which one you have, run `uname -m`.
+
+4. **Open it** from the applications menu as **AGLA Calculator**, or run:
+
+   ```bash
+   flatpak run io.github.lsbjordao.agla-calc
+   ```
+
+**To update**, delete the old file, download the new one and repeat step 3. `flatpak update` does not update the calculator, because it is not on Flathub.
+
+**To uninstall**, run `flatpak uninstall --user io.github.lsbjordao.agla-calc`.
+
+**Links that open the calculator** (`agla://`) work from version 1.1.0 onwards. To test, run the command below: the calculator should open with a determinant equal to 5.
+
+```bash
+xdg-open 'agla://matrices/det?v=1&a=2%2C1%3B1%2C3&run=1'
+```
 
 ### About the project
 
@@ -190,9 +234,53 @@ Para localizar uma operação, use a busca no canto superior direito ou pression
 | --- | --- |
 | **Navegador** | [Usar a AGLA Calculator](https://lsbjordao.github.io/agla-calc/) |
 | **Windows** | [Instalar pela Microsoft Store](https://apps.microsoft.com/detail/9p5jbktgdqxd) |
-| **Linux** | [Consultar pacotes disponíveis nas versões do GitHub](https://github.com/lsbjordao/agla-calc/releases) |
+| **Linux** | [Baixar o pacote Flatpak](https://github.com/lsbjordao/agla-calc/releases/latest) ([como instalar](#instalação-no-linux)) |
 
 No navegador, também é possível instalar o aplicativo como PWA quando essa opção estiver disponível. No Linux, os pacotes Flatpak são distribuídos pelo próprio repositório; **a AGLA Calculator não está publicada no Flathub**.
+
+#### Instalação no Linux
+
+O pacote funciona em qualquer distribuição com Flatpak. Execute os comandos abaixo em um terminal.
+
+1. **Instale o Flatpak**, se ainda não tiver. O Fedora já vem com ele.
+
+   ```bash
+   sudo apt install flatpak      # Debian, Ubuntu, Linux Mint
+   sudo pacman -S flatpak        # Arch, Manjaro
+   ```
+
+   Se acabou de instalar o Flatpak, encerre a sessão e entre de novo para que os novos aplicativos apareçam no menu.
+
+2. **Adicione o Flathub.** A calculadora não está lá, mas o ambiente de execução (*runtime*) de que ela precisa está.
+
+   ```bash
+   flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+   ```
+
+3. **Baixe e instale a calculadora** (cerca de 90 MB, mais o runtime na primeira vez).
+
+   ```bash
+   wget https://github.com/lsbjordao/agla-calc/releases/latest/download/agla-calculator-x86_64.flatpak
+   flatpak install --user ./agla-calculator-x86_64.flatpak
+   ```
+
+   Em computadores ARM, troque `x86_64` por `aarch64` nos dois comandos. Se não souber qual é o seu, execute `uname -m`.
+
+4. **Abra** pelo menu de aplicativos, com o nome **Calculadora GAAL**, ou execute:
+
+   ```bash
+   flatpak run io.github.lsbjordao.agla-calc
+   ```
+
+**Para atualizar**, apague o arquivo antigo, baixe o novo e repita o passo 3. O comando `flatpak update` não atualiza a calculadora, porque ela não está no Flathub.
+
+**Para desinstalar**, execute `flatpak uninstall --user io.github.lsbjordao.agla-calc`.
+
+**Links que abrem a calculadora** (`agla://`) funcionam a partir da versão 1.1.0. Para testar, execute o comando abaixo: a calculadora deve abrir com um determinante igual a 5.
+
+```bash
+xdg-open 'agla://matrices/det?v=1&a=2%2C1%3B1%2C3&run=1'
+```
 
 ### Sobre o projeto
 
